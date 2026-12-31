@@ -152,6 +152,47 @@ test("a compatible fix bumps the 0.x patch version and is consumed once", async 
   );
 });
 
+test("successive releases keep separate changelog sections", async (t) => {
+  const fixture = await createFixture(t);
+  await writeChangeset(
+    fixture,
+    "first-release",
+    "patch",
+    `
+类别：修复
+关联：#10
+
+首批用户修复。
+`,
+  );
+
+  const firstRun = runVersionScript("prepare.mjs", fixture);
+  assert.equal(firstRun.status, 0, firstRun.stderr);
+
+  await writeChangeset(
+    fixture,
+    "second-release",
+    "minor",
+    `
+类别：新增
+关联：x3nony4/orch4matt#10
+
+第二批用户能力。
+`,
+  );
+
+  const secondRun = runVersionScript("prepare.mjs", fixture);
+  assert.equal(secondRun.status, 0, secondRun.stderr);
+  assert.equal(await readVersionFixture(fixture), "0.2.0");
+
+  const changelog = await readFile(path.join(fixture, "CHANGELOG.md"), "utf8");
+  assert.match(
+    changelog,
+    /## 0\.2\.0[\s\S]*第二批用户能力。[\s\S]*\n\n## 0\.1\.1\n/,
+  );
+  assert.match(changelog, /首批用户修复。/);
+});
+
 test("0.x capabilities and breaking changes bump minor and organize the Chinese changelog", async (t) => {
   const fixture = await createFixture(t);
   await writeChangeset(

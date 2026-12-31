@@ -54,9 +54,9 @@ async function updateChangelog(root, version, changesets) {
   const updated =
     firstLineEnd === -1
       ? `# orch4matt\n\n${entry}\n`
-      : `${current.slice(0, firstLineEnd + 1)}\n${entry}\n${current
+      : `${current.slice(0, firstLineEnd + 1)}\n${entry}\n\n${current
           .slice(firstLineEnd + 1)
-          .replace(/^\n/, "")}`;
+          .replace(/^\n+/, "")}`;
 
   await writeFile(
     changelogPath,
