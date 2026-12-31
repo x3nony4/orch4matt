@@ -9,13 +9,24 @@ reconstructing your intent.
 `main` is the only long-lived branch. Make each change on a short-lived branch
 and merge it back through a pull request:
 
-1. Start from an up-to-date `main`.
-2. Create a short-lived branch for the change.
-3. Keep commits and edits scoped to the task.
-4. Open a pull request against `main` and complete the
+1. Choose the Issue that tracks the work. Before implementing it, confirm that
+   it is open, unblocked, and unassigned or already assigned to you. For new
+   work, first open the Issue and wait for a maintainer to assign it to you.
+2. Claim the Issue by assigning it to yourself through GitHub Assignee, then
+   reread it to confirm the assignment. If you cannot self-assign, ask a
+   maintainer to assign it before you start. Do not start or replace another
+   assignee; coordinate a handoff first.
+3. Start from an up-to-date `main`.
+4. Create a short-lived branch for the change.
+5. Keep commits and edits scoped to the task.
+6. Open a pull request against `main` and complete the
    [pull request template](.github/pull_request_template.md).
-5. Address review feedback and applicable checks. A maintainer merges accepted
+7. Address review feedback and applicable checks. A maintainer merges accepted
    pull requests.
+
+The lightweight edits listed under [Issues and feedback](#issues-and-feedback)
+do not require an Issue, so they have no ticket to claim. Every work item
+tracked by an Issue requires the assignment before implementation.
 
 ### Branch names
 

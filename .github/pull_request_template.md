@@ -22,6 +22,7 @@ _Link traceable work with `Closes #123` or `Refs #123`. Lightweight edits may us
 
 _Check an item only when the work has actually been completed or its applicability has been assessed. Leave it unchecked and explain when it was not run or does not apply._
 
+- [ ] If an Issue tracks this work, it was assigned to the implementer through GitHub Assignee before implementation; otherwise assessed as not applicable.
 - [ ] Skill behavior evaluation completed when behavior changes; otherwise assessed as not applicable.
 - [ ] Documentation updated when contributor-facing behavior changes; otherwise assessed as not applicable.
 - [ ] Breaking-change impact assessed, with migration notes included when applicable.

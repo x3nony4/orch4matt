@@ -16,9 +16,14 @@ rules.
    evaluation documents are absent, continue without creating placeholders.
 4. Read [task workflow](docs/agents/task-workflow.md), identify the authorized
    scope and approval level, and check for conflicting work or decisions.
-5. For parallel work, use an isolated branch or worktree, assign one writer per
+5. Before implementing a ticket, confirm it is open, unblocked, and unassigned
+   or already assigned to you. Claim an eligible ticket through GitHub
+   Assignee and verify the assignment before implementation. If another
+   assignee owns it, do not start; coordinate a handoff. See the
+   [issue tracker](docs/agents/issue-tracker.md#claim-before-implementation).
+6. For parallel work, use an isolated branch or worktree, assign one writer per
    file, and identify the integration owner.
-6. Choose observable checks or a walkthrough before editing. Use the
+7. Choose observable checks or a walkthrough before editing. Use the
    [completion standard](docs/agents/completion.md) to define done.
 
 Do not infer permission for consequential actions. A request to implement or
@@ -65,6 +70,8 @@ The scenario matrix and edge cases are in
 
 - Keep changes within the authorized task. Do not add unrelated refactors,
   dependency upgrades, placeholders, or bulk formatting.
+- Do not implement a closed, blocked, unassigned, or another worker's ticket.
+  Claim the ticket and verify the GitHub assignment before changing files.
 - Follow the [Skill-first ADR](docs/adr/0001-skill-first-architecture.md). Do not
   vendor Matt Pocock Skills or duplicate canonical instructions across hosts.
 - Preserve user work and unrelated dirty files. Stop and ask if existing changes

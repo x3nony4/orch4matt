@@ -14,6 +14,39 @@ from `x3nony4/orch4matt`, confirm it with the user before filing.
 - Explain the resolution with `gh issue comment <n> --body "..."` before
   running `gh issue close <n>`. Comment separately even if already closed.
 
+## Claim before implementation
+
+GitHub Assignee is the ticket ownership record. Before creating a task branch
+or editing implementation files:
+
+1. Read the ticket's state and assignees, then apply the blocker checks under
+   **Related issues** below:
+
+   ```bash
+   gh issue view <n> --json number,state,assignees
+   ```
+
+   Start only when the ticket is open, all blockers are closed, and it is
+   unassigned or assigned to your authenticated GitHub account. Do not replace
+   another assignee; coordinate a handoff first.
+2. If the ticket is unassigned, claim it:
+
+   ```bash
+   gh issue edit <n> --add-assignee "@me"
+   ```
+
+   If it is already assigned to you, skip the write and confirm the existing
+   assignment. If you cannot assign the ticket, ask a maintainer to assign it
+   before you start.
+3. Read the assignees back and confirm your account is listed:
+
+   ```bash
+   gh issue view <n> --json assignees
+   ```
+
+   Do not begin implementation if the claim failed. A label, comment, or
+   written intention is not a claim.
+
 ## Related issues
 
 - Link a child with `gh issue edit <parent> --add-sub-issue <child>`.
