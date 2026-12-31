@@ -9,7 +9,11 @@
   "devDependencies": {
     "@changesets/cli": "3.2.0",
     "@changesets/read": "1.1.0",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "github-slugger": "2.0.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1",
     "markdownlint-cli2": "0.25.0",
     "prettier": "3.10.3",
     "remark": "15.0.1"
@@ -25,8 +29,11 @@
     "fix": "pnpm format && pnpm lint:fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "git:rehearse": "node --test scripts/git/rehearse.test.mjs",
     "lint": "markdownlint-cli2",
     "lint:fix": "markdownlint-cli2 --fix",
+    "prepare": "husky",
+    "pr-title:check": "node scripts/git/check-pr-title.mjs",
     "references:local": "node scripts/references/check-local.mjs",
     "references:test": "node --test scripts/references/check-local.test.mjs",
     "version:prepare": "node scripts/versioning/prepare.mjs",

@@ -37,6 +37,9 @@ jobs:
       - name: Run quality gate
         run: pnpm check
 
+      - name: Rehearse Git commit guards
+        run: pnpm git:rehearse
+
   references:
     name: Reference paths (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
