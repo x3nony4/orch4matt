@@ -10,6 +10,7 @@ import {
 import {
   fileExists,
   findVersionDrift,
+  readRootPackage,
   syncVersionedMetadata,
   VERSIONED_METADATA,
 } from "./metadata.mjs";
@@ -101,9 +102,7 @@ if (pending.length === 0) {
   process.exit(0);
 }
 
-const currentPackageJson = JSON.parse(
-  await readFile(path.join(root, "package.json"), "utf8"),
-);
+const currentPackageJson = await readRootPackage(root);
 let changesets;
 try {
   changesets = pending.map((changeset) =>
@@ -132,9 +131,7 @@ try {
     );
   }
 
-  const preparedPackageJson = JSON.parse(
-    await readFile(path.join(root, "package.json"), "utf8"),
-  );
+  const preparedPackageJson = await readRootPackage(root);
   await updateChangelog(root, preparedPackageJson.version, changesets);
   await syncVersionedMetadata(root, preparedPackageJson.version);
   const drift = await findVersionDrift(root);

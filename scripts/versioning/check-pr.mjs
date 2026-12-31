@@ -28,7 +28,7 @@ function fingerprint(changeset) {
 }
 
 const root = process.env.PR_ROOT || process.cwd();
-const baseRoot = process.env.PR_BASE_ROOT || null;
+const mergeBaseRoot = process.env.PR_MERGE_BASE_ROOT || null;
 const author = process.env.PR_AUTHOR ?? "";
 const headRepository = process.env.PR_HEAD_REPO ?? "";
 const headRef = process.env.PR_HEAD_REF ?? "";
@@ -50,8 +50,8 @@ let baseChangesets = [];
 
 try {
   pullRequestChangesets = await readProjectChangesets(root);
-  if (baseRoot) {
-    baseChangesets = await readProjectChangesets(baseRoot);
+  if (mergeBaseRoot) {
+    baseChangesets = await readProjectChangesets(mergeBaseRoot);
   }
 } catch (error) {
   console.error(error.message);
@@ -61,7 +61,7 @@ try {
 const baseFingerprints = new Map(
   baseChangesets.map((changeset) => [changeset.id, fingerprint(changeset)]),
 );
-const introducedChangesets = baseRoot
+const introducedChangesets = mergeBaseRoot
   ? pullRequestChangesets.filter(
       (changeset) =>
         baseFingerprints.get(changeset.id) !== fingerprint(changeset),

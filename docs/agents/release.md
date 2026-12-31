@@ -52,9 +52,11 @@ the association on its second line:
 
 The allowed category lines are `类别：新增`, `类别：变更`, `类别：修复`, and
 `类别：破坏性变更`. The association line must be `关联：<issue-or-pr>`, or
-`关联：无` when no Issue or Pull Request applies. The changeset filename is
-retained in the changelog as its traceable source. Breaking changes must also
-include a concrete migration instruction:
+`关联：无` when no Issue or Pull Request applies. Accepted references are
+`#123` and `owner/repo#123`; multiple references may be separated by spaces,
+commas, or `、`. The changeset filename is retained in the changelog as its
+traceable source. Breaking changes must also include a concrete migration
+instruction:
 
 ```md
 类别：破坏性变更
@@ -75,11 +77,12 @@ installs dependencies only from the trusted base lockfile with lifecycle
 scripts disabled, and reads the pull request tree as data. The checker never
 executes files from the pull request.
 
-The check compares the base and pull request trees and requires either a
-structurally valid `.changeset/*.md` record added or modified by the pull
-request, or an explicit exemption. A changeset that already exists on the base
-branch does not satisfy an unrelated pull request. For internal maintenance,
-include this line in the pull request body:
+The check compares the merge-base and pull request trees and requires either a
+structurally valid `.changeset/*.md` record added or modified since the pull
+request's merge-base, or an explicit exemption. A changeset inherited from the
+merge-base does not satisfy a later pull request, even when the current base
+has since consumed that record. For internal maintenance, include this line in
+the pull request body:
 
 ```text
 skip-changeset: <reason>

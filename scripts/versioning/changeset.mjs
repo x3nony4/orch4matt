@@ -1,6 +1,11 @@
 import { readChangesets } from "@changesets/read";
 
 export const CATEGORY_ORDER = ["新增", "变更", "修复", "破坏性变更"];
+const ISSUE_OR_PR_REFERENCE =
+  String.raw`(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#[1-9]\d*`;
+const REFERENCES_PATTERN = new RegExp(
+  String.raw`^(?:无|${ISSUE_OR_PR_REFERENCE}(?:(?:\s*[,，、]\s*|\s+)${ISSUE_OR_PR_REFERENCE})*)$`,
+);
 
 export async function readProjectChangesets(root) {
   try {
@@ -49,6 +54,11 @@ export function validateChangeset(
   if (!references) {
     throw new Error(
       `Changeset "${changeset.id}" 的类别后必须紧跟“关联：<Issue/PR 或 无>”。`,
+    );
+  }
+  if (!REFERENCES_PATTERN.test(references)) {
+    throw new Error(
+      `Changeset "${changeset.id}" 的关联必须为“无”、#<编号> 或 <owner>/<repo>#<编号>。`,
     );
   }
 

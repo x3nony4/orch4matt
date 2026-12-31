@@ -323,6 +323,27 @@ test("changeset metadata must lead the summary and include an association", asyn
     assert.match(result.stderr, /关联/);
     assert.equal(await readVersionFixture(fixture), "0.1.0");
   });
+
+  await t.test("malformed association", async (t) => {
+    const fixture = await createFixture(t);
+    await writeChangeset(
+      fixture,
+      "malformed-association",
+      "patch",
+      `
+类别：修复
+关联：not-an-issue
+
+关联必须指向 Issue 或 PR。
+`,
+    );
+
+    const result = runVersionScript("prepare.mjs", fixture);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /关联/);
+    assert.equal(await readVersionFixture(fixture), "0.1.0");
+  });
 });
 
 test("a breaking change without migration notes is rejected before files change", async (t) => {
@@ -597,8 +618,8 @@ test("the PR check requires a changeset or an explained skip exemption", async (
   assert.match(withChangeset.stdout, /documented-change/);
 });
 
-test("the PR check only accepts valid changesets introduced by the pull request", async (t) => {
-  const baseFixture = await createFixture(t);
+test("the PR check only accepts valid changesets introduced since the merge-base", async (t) => {
+  const mergeBaseFixture = await createFixture(t);
   const pullRequestFixture = await createFixture(t);
   const earlierChange = `
 类别：新增
@@ -607,7 +628,7 @@ test("the PR check only accepts valid changesets introduced by the pull request"
 这是 base 上已有的待发布记录。
 `;
   await writeChangeset(
-    baseFixture,
+    mergeBaseFixture,
     "earlier-change",
     "minor",
     earlierChange,
@@ -620,7 +641,7 @@ test("the PR check only accepts valid changesets introduced by the pull request"
   );
 
   const environment = {
-    PR_BASE_ROOT: baseFixture,
+    PR_MERGE_BASE_ROOT: mergeBaseFixture,
     PR_BODY: "",
     PR_HEAD_REF: "fix/10-follow-up",
     PR_ROOT: pullRequestFixture,
@@ -715,18 +736,15 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
     /uses: pnpm\/action-setup@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
   );
   assert.match(workflow, /node-version-file: base\/\.nvmrc/);
-  assert.equal(
-    workflow.match(/uses: actions\/checkout@/g)?.length,
-    2,
-  );
   assert.match(
     workflow,
     /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/,
   );
-  assert.match(
-    workflow,
-    /ref: refs\/pull\/\$\{\{ github\.event\.pull_request\.number \}\}\/head/,
-  );
+  assert.match(workflow, /fetch-depth: 0/);
+  assert.match(workflow, /refs\/pull\/\$\{PR_NUMBER\}\/head/);
+  assert.match(workflow, /git merge-base HEAD/);
+  assert.match(workflow, /git worktree add --detach \.\.\/pr/);
+  assert.match(workflow, /git worktree add --detach \.\.\/merge-base/);
   assert.match(workflow, /node base\/scripts\/versioning\/check-pr\.mjs/);
   assert.match(workflow, /working-directory: base/);
   assert.match(
@@ -736,7 +754,11 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
   assert.match(workflow, /PR_ROOT: \$\{\{ github\.workspace \}\}\/pr/);
   assert.match(
     workflow,
-    /PR_BASE_ROOT: \$\{\{ github\.workspace \}\}\/base/,
+    /PR_MERGE_BASE_ROOT: \$\{\{ github\.workspace \}\}\/merge-base/,
+  );
+  assert.equal(
+    workflow.match(/uses: actions\/checkout@/g)?.length,
+    1,
   );
 });
 
@@ -757,6 +779,7 @@ test("release documentation records the commands, metadata contract, and tradeof
     "pnpm version:rehearse",
     "skip-changeset",
     "skip-changeset: <reason>",
+    "merge-base",
     "pull_request_target",
     "changeset-release/",
     ".claude-plugin/plugin.json",

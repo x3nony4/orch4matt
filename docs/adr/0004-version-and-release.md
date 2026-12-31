@@ -34,10 +34,10 @@ layer.
    from `0.x` without the explicit `--approve-1-0` decision.
 4. **Require structured Chinese change records.** Each changeset declares
    `新增`, `变更`, `修复`, or `破坏性变更` on the first summary line, names
-   related work on the second, and adds a migration instruction for breaking
-   changes. The preparation wrapper writes one Chinese `CHANGELOG.md` section
-   per impact category, preserving the changeset id for traceability. Each
-   consumed changeset is deleted once.
+   related work on the second as `无`, `#123`, or `owner/repo#123`, and adds a
+   migration instruction for breaking changes. The preparation wrapper writes
+   one Chinese `CHANGELOG.md` section per impact category, preserving the
+   changeset id for traceability. Each consumed changeset is deleted once.
 5. **Synchronize only existing version fields.** Existing
    `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` files update
    only when they already contain `version`; missing manifests and missing
@@ -47,14 +47,15 @@ layer.
 6. **Keep the pull request check trusted and read-only.** The
    `pull_request_target` workflow runs a checker from the trusted base
    revision, installs only the trusted base lockfile dependencies without
-   lifecycle scripts, and treats the pull request tree strictly as data. It
-   accepts only valid changeset records added or modified relative to the
-   base; inherited base records do not pass later pull requests. Internal
-   maintenance can add `skip-changeset: <reason>` to the pull request body.
-   Automated `github-actions[bot]` pull requests from `changeset-release/`
-   branches in this repository are exempt because their records were already
-   consumed. The check never writes files, so it cannot recursively create
-   changesets or commits.
+   lifecycle scripts, computes the merge-base from full history, and treats
+   the pull request and merge-base trees strictly as data. It accepts only
+   valid changeset records added or modified since that merge-base; records
+   inherited from it do not pass later pull requests. Internal maintenance can
+   add `skip-changeset: <reason>` to the pull request body. Automated
+   `github-actions[bot]` pull requests from `changeset-release/` branches in
+   this repository are exempt because their records were already consumed.
+   The check never writes files, so it cannot recursively create changesets or
+   commits.
 7. **Keep official release authority separate.** Version preparation ends
    with reviewed files. Tag creation, GitHub Releases, npm publication, and
    official release workflows remain separately authorized maintainer actions.

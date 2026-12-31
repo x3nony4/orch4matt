@@ -23,14 +23,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           path: base
           persist-credentials: false
           ref: ${{ github.event.pull_request.base.sha }}
-      - uses: actions/checkout@3d3c42e5aac5ba80582576410c181273ba90b1 # v7.0.1
-        with:
-          path: pr
-          persist-credentials: false
-          ref: refs/pull/${{ github.event.pull_request.number }}/head
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: base/.nvmrc
@@ -40,12 +36,22 @@ jobs:
       - name: Install trusted base dependencies
         working-directory: base
         run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Prepare pull request and merge-base trees
+        working-directory: base
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/origin/pr-head"
+          pr_head="$(git rev-parse refs/remotes/origin/pr-head)"
+          merge_base="$(git merge-base HEAD "${pr_head}")"
+          git worktree add --detach ../pr "${pr_head}"
+          git worktree add --detach ../merge-base "${merge_base}"
       - name: Check changeset or explicit exemption
         env:
-          PR_BASE_ROOT: ${{ github.workspace }}/base
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_MERGE_BASE_ROOT: ${{ github.workspace }}/merge-base
           PR_ROOT: ${{ github.workspace }}/pr
         run: node base/scripts/versioning/check-pr.mjs
