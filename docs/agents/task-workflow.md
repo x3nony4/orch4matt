@@ -71,13 +71,13 @@ to take the work does not claim the ticket. Use the
 
 Scenario checks:
 
-| Scenario | Minimum level | Boundary |
-| --- | --- | --- |
-| Claim an eligible ticket | Task authorization | A direct request to implement that named ticket authorizes assigning it to yourself and verifying the claim. Other Issue edits remain outside that authorization. |
-| Run local verification | Daily operation | Read-only checks may run inside the task. Report exact outcomes and do not hide failures. |
-| Push a task branch | Task authorization | "Implement" does not authorize a remote write. Push only when requested or clearly included in the assigned workflow. |
-| Merge a branch or PR | Special authorization | Integration changes shared history or protected branches. A general request to implement, or even commit, does not authorize merge. |
-| Publish an official release | Special authorization | Creating tags, triggering release workflows, publishing packages, or merging a version PR requires an explicit release instruction. |
+| Scenario                    | Minimum level         | Boundary                                                                                                                                                          |
+| --------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claim an eligible ticket    | Task authorization    | A direct request to implement that named ticket authorizes assigning it to yourself and verifying the claim. Other Issue edits remain outside that authorization. |
+| Run local verification      | Daily operation       | Read-only checks may run inside the task. Report exact outcomes and do not hide failures.                                                                         |
+| Push a task branch          | Task authorization    | "Implement" does not authorize a remote write. Push only when requested or clearly included in the assigned workflow.                                             |
+| Merge a branch or PR        | Special authorization | Integration changes shared history or protected branches. A general request to implement, or even commit, does not authorize merge.                               |
+| Publish an official release | Special authorization | Creating tags, triggering release workflows, publishing packages, or merging a version PR requires an explicit release instruction.                               |
 
 Other common decisions use the same boundaries:
 
@@ -121,13 +121,13 @@ coordinate a single combined change instead of editing in parallel.
 
 Use durable repository records so a new session does not depend on chat memory:
 
-| Record | Purpose | Update when |
-| --- | --- | --- |
-| Issue | Requirements, acceptance criteria, ownership, decisions, dependencies, and follow-ups | Scope, acceptance, or ownership changes |
-| PR | Motivation, diff discussion, verification evidence, and known limitations | Work is ready for review |
-| Git | Atomic history, authorship, ancestry, and reversibility | A coherent change is committed |
-| ADR | Durable architecture choices, alternatives, and consequences | A significant decision is accepted |
-| Changelog | User-visible impact and migration guidance | A user-visible change is prepared for release |
+| Record    | Purpose                                                                               | Update when                                   |
+| --------- | ------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Issue     | Requirements, acceptance criteria, ownership, decisions, dependencies, and follow-ups | Scope, acceptance, or ownership changes       |
+| PR        | Motivation, diff discussion, verification evidence, and known limitations             | Work is ready for review                      |
+| Git       | Atomic history, authorship, ancestry, and reversibility                               | A coherent change is committed                |
+| ADR       | Durable architecture choices, alternatives, and consequences                          | A significant decision is accepted            |
+| Changelog | User-visible impact and migration guidance                                            | A user-visible change is prepared for release |
 
 Read the relevant records before acting. Put new decisions in the record that
 owns them rather than copying them across several documents.

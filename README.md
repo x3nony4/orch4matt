@@ -9,13 +9,14 @@ orch4matt 是面向 Matt Pocock Skills 的工程工作流编排工具。仓库�
 - 单一私有包配置和 MIT 许可证，防止误发布到 npm。
 - 精确的 Node.js 与 pnpm 版本，以及可复现的依赖锁文件。
 - 跨平台的文本、Markdown、二进制文件和本地生成物约定。
+- 可离线重复执行的 Markdown 格式检查、Lint 与 Ubuntu CI 入口。
 - `docs/agents/` 下的 Agent 协作约定。
 
 当前没有可安装的 Skill、CLI、调度器或 npm 发布包。
 
 ## 计划中的能力
 
-后续将以 Agent Skill 作为交付单元，为 Codex 和 Claude Code 等宿主提供工程工作流编排，并逐步补齐统一检查、提交钩子、持续集成及版本发布流程。计划中的能力尚未交付，当前版本不应作为产品使用。
+后续将以 Agent Skill 作为交付单元，为 Codex 和 Claude Code 等宿主提供工程工作流编排，并逐步补齐引用完整性、提交钩子、提交与 PR 标题校验以及版本发布流程。计划中的能力尚未交付，当前版本不应作为产品使用。
 
 ## 开发环境
 
@@ -40,6 +41,28 @@ orch4matt 是面向 Matt Pocock Skills 的工程工作流编排工具。仓库�
    ```
 
 `pnpm install --frozen-lockfile` 会核对 `package.json` 与 `pnpm-lock.yaml`。两者不一致时安装会失败并说明原因，不会改写锁文件。
+
+### 质量检查
+
+安装依赖后，在仓库根目录运行只读、可离线重复执行的统一检查：
+
+```sh
+pnpm check
+```
+
+它依次运行 Prettier 格式检查和 markdownlint 文档检查，与 GitHub Actions
+在 Ubuntu 上执行的入口一致。可单独运行以下命令：
+
+```sh
+pnpm format       # 写入格式修复
+pnpm format:check # 只检查格式
+pnpm lint         # 只检查 Markdown
+pnpm lint:fix     # 修复可自动处理的 lint 问题
+pnpm fix          # 依次执行 format 和 lint:fix
+```
+
+PR 更新与 `main` 分支推送会运行同一检查；过期 PR 检查会自动取消。完整的检查策略见
+[Markdown 质量策略](docs/adr/0002-markdown-quality-strategy.md)。
 
 ## 未来 Skill 的安装条件
 

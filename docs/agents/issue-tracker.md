@@ -30,6 +30,7 @@ before creating a task branch or editing implementation files:
    unassigned or assigned to your authenticated GitHub account. Inspect the
    body as well as native dependencies for fallback `Blocked by` links. Do not
    replace another assignee; coordinate a handoff first.
+
 2. If the ticket is unassigned, claim it:
 
    ```bash
@@ -39,6 +40,7 @@ before creating a task branch or editing implementation files:
    If it is already assigned to you, skip the write and confirm the existing
    assignment. If you cannot assign the ticket, ask a maintainer to assign it
    before you start.
+
 3. Read the assignees back and confirm your account is listed:
 
    ```bash

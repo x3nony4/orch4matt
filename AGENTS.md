@@ -48,6 +48,8 @@ Use these guides on demand:
 - [Skill-first architecture ADR](docs/adr/0001-skill-first-architecture.md):
   independent design, external Matt Pocock Skills, distributable content, and
   toolchain boundaries.
+- [Markdown quality strategy ADR](docs/adr/0002-markdown-quality-strategy.md):
+  unified local and CI checks, rule layering, and platform validation.
 
 The existing Matt Skills guidance remains authoritative for its subject:
 
@@ -57,10 +59,10 @@ The existing Matt Skills guidance remains authoritative for its subject:
 
 ## Authorization levels
 
-| Level | Use |
-| --- | --- |
-| Daily operation | Read, inspect, run read-only local checks, and make routine in-scope edits without asking again once a task is authorized. |
-| Task authorization | Explicit authority in the current request or Issue for side effects such as dependency or lockfile changes, commits, pushes, and Issue or PR writes. |
+| Level                 | Use                                                                                                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Daily operation       | Read, inspect, run read-only local checks, and make routine in-scope edits without asking again once a task is authorized.                                           |
+| Task authorization    | Explicit authority in the current request or Issue for side effects such as dependency or lockfile changes, commits, pushes, and Issue or PR writes.                 |
 | Special authorization | Separate, explicit approval for merges, releases, history rewrites, destructive deletion, repository settings, credentials or permissions, or bypassing protections. |
 
 The scenario matrix and edge cases are in

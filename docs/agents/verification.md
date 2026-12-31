@@ -35,12 +35,12 @@ or tool call order.
 
 ## Evidence by change
 
-| Change | Observable evidence |
-| --- | --- |
-| Documentation or process | Relative links and anchors resolve, required sections or examples exist, and any line or size limit is met |
-| Code or runtime behavior | Tests or commands exercise the public seam with expected input and observable output |
-| Skill content, once present | Required metadata and resources resolve; run behavior evaluation scenarios when the repository provides them |
-| Version or release preparation | Changeset, authoritative version, changelog, and target metadata agree |
+| Change                         | Observable evidence                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Documentation or process       | Relative links and anchors resolve, required sections or examples exist, and any line or size limit is met   |
+| Code or runtime behavior       | Tests or commands exercise the public seam with expected input and observable output                         |
+| Skill content, once present    | Required metadata and resources resolve; run behavior evaluation scenarios when the repository provides them |
+| Version or release preparation | Changeset, authoritative version, changelog, and target metadata agree                                       |
 
 Several checks may be appropriate. Report each actual command, walkthrough, or
 inspection separately using the states in

@@ -62,6 +62,17 @@ Lightweight edits do not require a new Issue. Spelling corrections, typo fixes,
 small documentation corrections, and routine maintenance can go directly to a
 pull request; briefly explain the scope and motivation in the PR.
 
+## Quality checks
+
+Install dependencies as described in the
+[development environment](README.en.md#development-environment), then run
+`pnpm check` before committing. This read-only command reproduces the Prettier
+and markdownlint checks run by GitHub Actions. Use `pnpm format`,
+`pnpm lint:fix`, or `pnpm fix` to apply fixes; use `pnpm format:check` or
+`pnpm lint` to run individual checks. See the
+[quality strategy](docs/adr/0002-markdown-quality-strategy.md) for the check
+boundaries.
+
 ## Pull requests
 
 Complete every applicable section of the pull request template. Describe what
