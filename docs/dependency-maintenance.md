@@ -126,6 +126,9 @@ The current repository state was read from GitHub on 2026-12-31 UTC. Review
 and update this operational record after authorized activation and after the
 configuration reaches the default branch.
 
+- **Configuration recognition:** The committed `.github/dependabot.yml`
+  matched the public Dependabot configuration schema on 2026-12-31 UTC.
+  GitHub recognizes it only after it reaches the default branch.
 - **Dependabot alerts:** Disabled; activation awaits explicit authorization.
   The GitHub API returned HTTP 404: `Vulnerability alerts are disabled.`
 - **Dependabot security updates:** Disabled; activation awaits explicit
