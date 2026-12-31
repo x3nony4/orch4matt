@@ -134,6 +134,7 @@ async function createCandidateClone(t) {
   git(
     [
       "commit",
+      "--allow-empty",
       "--no-verify",
       "-m",
       "chore: prepare isolated git rehearsal candidate",
