@@ -21,37 +21,45 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out pull request merge commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          path: base
           persist-credentials: false
-          ref: ${{ github.event.pull_request.base.sha }}
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.15.1
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.31.0
-      - name: Install trusted base dependencies
-        working-directory: base
-        run: pnpm install --frozen-lockfile --ignore-scripts
+
       - name: Prepare pull request and merge-base trees
-        working-directory: base
         env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WORKTREE_ROOT: ${{ runner.temp }}/changeset-check
         run: |
-          git fetch --no-tags origin "+refs/pull/${PR_NUMBER}/head:refs/remotes/origin/pr-head"
-          pr_head="$(git rev-parse refs/remotes/origin/pr-head)"
-          merge_base="$(git merge-base HEAD "${pr_head}")"
-          git worktree add --detach ../pr "${pr_head}"
-          git worktree add --detach ../merge-base "${merge_base}"
+          base_parent="$(git rev-parse --verify HEAD^1)"
+          pr_head="$(git rev-parse --verify HEAD^2)"
+          merge_base="$(git merge-base "${base_parent}" "${pr_head}")"
+          mkdir -p "${WORKTREE_ROOT}"
+          git worktree add --detach "${WORKTREE_ROOT}/pr" "${pr_head}"
+          git worktree add --detach "${WORKTREE_ROOT}/merge-base" "${merge_base}"
+          printf 'base_parent=%s\npr_head=%s\nmerge_base=%s\n' "${base_parent}" "${pr_head}" "${merge_base}"
+
+      - name: Install pull request dependencies
+        working-directory: ${{ runner.temp }}/changeset-check/pr
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
       - name: Check changeset or explicit exemption
+        working-directory: ${{ runner.temp }}/changeset-check/pr
         env:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          PR_MERGE_BASE_ROOT: ${{ github.workspace }}/merge-base
-          PR_ROOT: ${{ github.workspace }}/pr
-        run: node base/scripts/versioning/check-pr.mjs
+          PR_MERGE_BASE_ROOT: ${{ runner.temp }}/changeset-check/merge-base
+          PR_ROOT: ${{ runner.temp }}/changeset-check/pr
+        run: node scripts/versioning/check-pr.mjs
