@@ -10,7 +10,8 @@ consistent local feedback, commit messages drift, formatting failures reach
 review, and partially staged work can be damaged by broad formatters. Pull
 request titles also become permanent history when a pull request is squashed,
 so they need the same validation as commit subjects without trusting code or
-text supplied by the pull request.
+text supplied by the pull request or granting pull request code repository
+write credentials.
 
 The repository uses GitHub Flow with `main` as its only long-lived branch. Work
 is expected to stay small and merge into a linear history. Local signing
@@ -49,16 +50,16 @@ preferences belong to each contributor and must remain intact.
    Git signing configuration and never pass `--no-gpg-sign` or `--no-verify`,
    so an existing local signing habit remains in effect.
 5. **Validate pull request titles independently and read-only.** The
-   `PR Title` workflow runs on `pull_request_target` for `opened`,
-   `synchronize`, and `edited`. It checks out the trusted base commit, installs
-   the pinned base dependencies with lifecycle scripts disabled, and invokes
-   `pnpm pr-title:check`. The title is untrusted input: the workflow passes it
-   through `PR_TITLE`, the Node checker rejects control-line injection and
-   sends the title to Commitlint as stdin without shell interpolation. The
-   workflow has only `contents: read`, uses no repository secrets, never
-   executes pull request code, cancels superseded runs, disables persisted
-   checkout credentials, and pins every Action to a full commit SHA with a
-   readable version comment.
+   `PR Title` workflow runs on `pull_request` for `opened`, `synchronize`, and
+   `edited`. It checks out the pull request merge commit so workflow and checker
+   changes can run on their own integration pull request before merge. The
+   title is untrusted input: the workflow passes it through `PR_TITLE`, the
+   Node checker rejects control-line injection and sends the title to
+   Commitlint as stdin without shell interpolation. Because pull request code
+   executes, the workflow has only `contents: read`, uses no repository secrets,
+   cancels superseded runs, disables persisted checkout credentials, installs
+   locked dependencies with lifecycle scripts disabled, and pins every Action
+   to a full commit SHA with a readable version comment.
 6. **Use Squash Merge only.** The pull request title becomes the single commit
    title on `main`, so it must satisfy the same Conventional Commit rules.
    Squash Merge keeps history linear, makes each merged change easy to trace
@@ -84,11 +85,12 @@ preferences belong to each contributor and must remain intact.
   breaking-change markers. Extending the maintained conventional config keeps
   the grammar and diagnostics consistent across local hooks and pull request
   checks.
-- **Run the title check on `pull_request` and check out the pull request.**
-  Running untrusted pull request files or dependencies can expose tokens and
-  makes the check depend on contributor-controlled code. Checking out the
-  trusted base commit and treating the title as data keeps the workflow
-  read-only.
+- **Run only a workflow definition from the default branch and check out the
+  base revision.** This avoids executing pull request files, but the title
+  check cannot be exercised on its own integration pull request before merge
+  and tests only the base checker. Under `pull_request`, read-only permissions,
+  no secrets, unpersisted credentials, disabled dependency lifecycle scripts,
+  and data-only title handling bound execution of pull request code.
 - **Add a pre-push hook or enforce signing in hooks.** Pre-push validation is
   slower and duplicates CI, while changing signing behavior would override a
   contributor's local security policy. Commit-time validation and CI are
@@ -107,10 +109,12 @@ preferences belong to each contributor and must remain intact.
 - Pull request titles must be reviewed as commit history because Squash Merge
   uses them verbatim. Rewording a title does not rewrite already-pushed
   branch commits, so the title check remains the final gate for `main`.
-- The title workflow's GitHub-hosted activation on the default branch cannot
-  be observed until the change is merged. Local reproductions verify the
-  checker and workflow definition, while a real pull request supplies the
-  hosted run.
+- The title workflow runs against the pull request merge commit on
+  `pull_request`, so workflow and checker changes can be validated on an
+  integration pull request before merge. This executes untrusted pull request
+  code with a read-only token; omitting secrets, disabling persisted checkout
+  credentials, and disabling dependency lifecycle scripts constrain that
+  execution.
 - Contributors can still bypass local hooks with Git's explicit bypass
   options, so required GitHub checks and protected-branch policy remain the
   authoritative enforcement layer.
