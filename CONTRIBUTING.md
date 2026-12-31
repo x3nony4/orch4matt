@@ -73,11 +73,14 @@ pull request; briefly explain the scope and motivation in the PR.
 Install dependencies as described in the
 [development environment](README.en.md#development-environment), then run
 `pnpm check` before committing. This read-only command reproduces the Prettier
-and markdownlint checks run by GitHub Actions. Use `pnpm format`,
-`pnpm lint:fix`, or `pnpm fix` to apply fixes; use `pnpm format:check` or
-`pnpm lint` to run individual checks. See the
-[quality strategy](docs/adr/0002-markdown-quality-strategy.md) for the check
-boundaries.
+formatting, markdownlint, and offline local reference checks run by GitHub
+Actions. Use `pnpm format`, `pnpm lint:fix`, or `pnpm fix` to apply fixes; use
+`pnpm format:check`, `pnpm lint`, or `pnpm references:local` to run individual
+checks. Use `pnpm references:test` for the path-sensitive contract suite. See
+the [verification guide](docs/verification.md) for failure reproduction,
+cross-platform coverage, and the separate weekly/manual external-link report,
+and the [quality strategy](docs/adr/0002-markdown-quality-strategy.md) for the
+check boundaries.
 
 ## Pull requests
 

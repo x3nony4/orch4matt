@@ -9,14 +9,15 @@ orch4matt is an engineering workflow orchestration tool for Matt Pocock Skills. 
 - A single private package and the MIT license, preventing accidental publication to npm.
 - Exact Node.js and pnpm versions plus a reproducible dependency lockfile.
 - Cross-platform conventions for text, Markdown, binary assets, and local outputs.
-- An offline-repeatable Markdown quality gate and an Ubuntu CI entry point.
+- An offline-repeatable Markdown quality gate with local reference integrity
+  and an Ubuntu CI entry point.
 - Agent collaboration guidance under `docs/agents/`.
 
 There is no installable Skill, CLI, scheduler, or npm release yet.
 
 ## Planned capabilities
 
-Future work will deliver Agent Skills as the unit of distribution, bringing engineering workflow orchestration to hosts such as Codex and Claude Code. Planned work also includes reference integrity, commit hooks, commit and pull request title checks, and versioned releases. These capabilities are not available yet and the current repository is not a usable product.
+Future work will deliver Agent Skills as the unit of distribution, bringing engineering workflow orchestration to hosts such as Codex and Claude Code. Planned work also includes commit hooks, commit and pull request title checks, and versioned releases. These capabilities are not available yet and the current repository is not a usable product.
 
 ## Development environment
 
@@ -50,9 +51,9 @@ After installing dependencies, run the read-only gate from the repository root:
 pnpm check
 ```
 
-It runs Prettier format checking followed by markdownlint document checking,
-matching the entry point GitHub Actions runs on Ubuntu. The steps are also
-available separately:
+It runs Prettier format checking, markdownlint document checking, and the
+offline local reference check, matching the entry point GitHub Actions runs on
+Ubuntu. The steps are also available separately:
 
 ```sh
 pnpm format       # write formatting fixes
@@ -60,12 +61,16 @@ pnpm format:check # check formatting only
 pnpm lint         # check Markdown only
 pnpm lint:fix     # fix automatically fixable lint issues
 pnpm fix          # run format followed by lint:fix
+pnpm references:local # check local files, paths, and heading anchors
+pnpm references:test  # run path-sensitive reference contracts
 ```
 
 The same check runs on pull request updates and pushes to `main`; superseded
 pull request runs are cancelled. See the
 [Markdown quality strategy](docs/adr/0002-markdown-quality-strategy.md) for
-the full policy.
+the full policy and the
+[verification guide](docs/verification.md) for local failure reproduction,
+cross-platform coverage, and the separate weekly/manual external-link report.
 
 ## Future Skill installation requirements
 

@@ -23,13 +23,16 @@ or tool call order.
 
 - Use the commands defined by the repository's package scripts. The unified
   read-only gate is `pnpm check` once that toolchain is present in the branch
-  or integration result.
+  or integration result. It runs formatting, Markdown linting, and the offline
+  local reference check.
 - If a required command is not yet available, report it as Not run and explain
   the resulting limitation. Never invent output or call a partial substitute a
   full pass.
 - Confirm that deterministic checks are read-only by inspecting Git status
   before and after. External-link checks run separately and should not make an
-  offline deterministic check depend on the network.
+  offline deterministic check depend on the network. The
+  [verification guide](../verification.md) documents local failure
+  reproduction, external report retrieval, and platform coverage.
 - Fix failures caused by the change and rerun the check. Do not disable,
   weaken, or skip a check to obtain a pass without explicit review.
 
@@ -39,6 +42,7 @@ or tool call order.
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
 | Documentation or process       | Relative links and anchors resolve, required sections or examples exist, and any line or size limit is met   |
 | Code or runtime behavior       | Tests or commands exercise the public seam with expected input and observable output                         |
+| Reference integrity            | Local files, directories, anchors, URL encoding, and path casing pass; external failures remain separate     |
 | Skill content, once present    | Required metadata and resources resolve; run behavior evaluation scenarios when the repository provides them |
 | Version or release preparation | Changeset, authoritative version, changelog, and target metadata agree                                       |
 
