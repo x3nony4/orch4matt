@@ -28,24 +28,33 @@ layer.
    `pnpm version:prepare` as a separate entry point; it is a no-op when no
    changesets are pending.
 3. **Apply the approved 0.x SemVer policy.** Compatible fixes use `patch`; new
-   capabilities and breaking changes use `minor`; a `major` changeset cannot
-   produce `1.0.0` from `0.x` without the explicit `--approve-1-0` decision.
-   Once the root is at `1.0.0`, normal SemVer major bumps apply.
+   capabilities and other user-visible changes use `minor`; breaking changes
+   use `minor` in `0.x` and `major` from `1.0.0` onward. The impact category and
+   frontmatter bump must agree. A `major` changeset cannot produce `1.0.0`
+   from `0.x` without the explicit `--approve-1-0` decision.
 4. **Require structured Chinese change records.** Each changeset declares
-   `新增`, `变更`, `修复`, or `破坏性变更`, keeps its related work, and adds a
-   migration instruction for breaking changes. The preparation wrapper writes
-   one Chinese `CHANGELOG.md` section per impact category, preserving the
-   changeset id for traceability. Each consumed changeset is deleted once.
-5. **Synchronize only real version-bearing metadata.** Existing
-   `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` files receive
-   the root version; missing manifests are never invented. `version:verify`
-   detects drift in the changelog and existing manifests.
-6. **Keep the pull request check read-only.** A pending changeset passes.
-   Internal maintenance can add `skip-changeset: <reason>` to the pull request
-   body. Automated `github-actions[bot]` pull requests from
-   `changeset-release/` branches in this repository are exempt because their
-   records were already consumed. The check never writes files, so it cannot
-   recursively create changesets or commits.
+   `新增`, `变更`, `修复`, or `破坏性变更` on the first summary line, names
+   related work on the second, and adds a migration instruction for breaking
+   changes. The preparation wrapper writes one Chinese `CHANGELOG.md` section
+   per impact category, preserving the changeset id for traceability. Each
+   consumed changeset is deleted once.
+5. **Synchronize only existing version fields.** Existing
+   `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` files update
+   only when they already contain `version`; missing manifests and missing
+   fields are left untouched. `version:verify` detects root/changelog drift,
+   requires a changelog after the initial `0.1.0`, and checks existing version
+   fields.
+6. **Keep the pull request check trusted and read-only.** The
+   `pull_request_target` workflow runs a checker from the trusted base
+   revision, installs only the trusted base lockfile dependencies without
+   lifecycle scripts, and treats the pull request tree strictly as data. It
+   accepts only valid changeset records added or modified relative to the
+   base; inherited base records do not pass later pull requests. Internal
+   maintenance can add `skip-changeset: <reason>` to the pull request body.
+   Automated `github-actions[bot]` pull requests from `changeset-release/`
+   branches in this repository are exempt because their records were already
+   consumed. The check never writes files, so it cannot recursively create
+   changesets or commits.
 7. **Keep official release authority separate.** Version preparation ends
    with reviewed files. Tag creation, GitHub Releases, npm publication, and
    official release workflows remain separately authorized maintainer actions.
@@ -69,8 +78,9 @@ layer.
 
 ## Consequences
 
-- Changeset summaries have a stricter metadata format and malformed records
-  fail preparation before any file changes.
+- Changeset summaries have a strict two-line metadata header and category/bump
+  policy; malformed records fail both pull request checks and preparation
+  before any file changes.
 - The thin preparation wrapper and its contract rehearsals must be maintained
   alongside pinned Changesets upgrades.
 - In `0.x`, features and breaking changes share a minor version number; the

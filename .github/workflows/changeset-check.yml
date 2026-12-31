@@ -1,7 +1,7 @@
 name: Changeset Check
 
 on:
-  pull_request:
+  pull_request_target:
     types:
       - opened
       - synchronize
@@ -23,14 +23,29 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          path: base
           persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/checkout@3d3c42e5aac5ba80582576410c181273ba90b1 # v7.0.1
+        with:
+          path: pr
+          persist-credentials: false
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version-file: .nvmrc
+          node-version-file: base/.nvmrc
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.31.0
+      - name: Install trusted base dependencies
+        working-directory: base
+        run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Check changeset or explicit exemption
         env:
+          PR_BASE_ROOT: ${{ github.workspace }}/base
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: node scripts/versioning/check-pr.mjs
+          PR_ROOT: ${{ github.workspace }}/pr
+        run: node base/scripts/versioning/check-pr.mjs

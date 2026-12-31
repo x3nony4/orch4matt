@@ -168,7 +168,7 @@ test("0.x capabilities and breaking changes bump minor and organize the Chinese 
   await writeChangeset(
     fixture,
     "behavior-adjustment",
-    "patch",
+    "minor",
     `
 类别：变更
 关联：#10
@@ -225,6 +225,104 @@ test("0.x capabilities and breaking changes bump minor and organize the Chinese 
     ).length,
     0,
   );
+});
+
+test("impact categories must match their required SemVer bump", async (t) => {
+  const cases = [
+    {
+      id: "breaking-with-patch",
+      bump: "patch",
+      category: "破坏性变更",
+      migration: "迁移说明：改用新的公共接口。",
+    },
+    {
+      id: "feature-with-patch",
+      bump: "patch",
+      category: "新增",
+      migration: "",
+    },
+    {
+      id: "change-with-patch",
+      bump: "patch",
+      category: "变更",
+      migration: "",
+    },
+    {
+      id: "fix-with-minor",
+      bump: "minor",
+      category: "修复",
+      migration: "",
+    },
+  ];
+
+  for (const scenario of cases) {
+    await t.test(scenario.id, async (t) => {
+      const fixture = await createFixture(t);
+      await writeChangeset(
+        fixture,
+        scenario.id,
+        scenario.bump,
+        `
+类别：${scenario.category}
+关联：#10
+
+影响说明。
+${scenario.migration}
+`,
+      );
+
+      const result = runVersionScript("prepare.mjs", fixture);
+
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /类别/);
+      assert.equal(await readVersionFixture(fixture), "0.1.0");
+      await access(path.join(fixture, ".changeset", `${scenario.id}.md`));
+      await assert.rejects(access(path.join(fixture, "CHANGELOG.md")));
+    });
+  }
+});
+
+test("changeset metadata must lead the summary and include an association", async (t) => {
+  await t.test("category after body text", async (t) => {
+    const fixture = await createFixture(t);
+    await writeChangeset(
+      fixture,
+      "late-category",
+      "patch",
+      `
+先写说明。
+
+类别：修复
+关联：#10
+`,
+    );
+
+    const result = runVersionScript("prepare.mjs", fixture);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /类别/);
+    assert.equal(await readVersionFixture(fixture), "0.1.0");
+  });
+
+  await t.test("missing association", async (t) => {
+    const fixture = await createFixture(t);
+    await writeChangeset(
+      fixture,
+      "missing-association",
+      "patch",
+      `
+类别：修复
+
+缺少关联行。
+`,
+    );
+
+    const result = runVersionScript("prepare.mjs", fixture);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /关联/);
+    assert.equal(await readVersionFixture(fixture), "0.1.0");
+  });
 });
 
 test("a breaking change without migration notes is rejected before files change", async (t) => {
@@ -391,13 +489,21 @@ test("existing plugin metadata follows the root version and drift is detectable"
   );
   assert.equal(claudePlugin.version, "0.1.1");
   assert.equal(claudePlugin.description, "Claude plugin metadata");
-  assert.equal(codexPlugin.version, "0.1.1");
+  assert.equal(Object.hasOwn(codexPlugin, "version"), false);
   await assert.rejects(
     access(path.join(fixture, ".codex-plugin", "marketplace.json")),
   );
 
   const verified = runVersionScript("verify.mjs", fixture);
   assert.equal(verified.status, 0, verified.stderr);
+
+  const changelogPath = path.join(fixture, "CHANGELOG.md");
+  const changelog = await readFile(changelogPath, "utf8");
+  await rm(changelogPath);
+  const missingChangelog = runVersionScript("verify.mjs", fixture);
+  assert.notEqual(missingChangelog.status, 0);
+  assert.match(missingChangelog.stderr, /CHANGELOG\.md/);
+  await writeFile(changelogPath, changelog);
 
   const packageJson = JSON.parse(
     await readFile(path.join(fixture, "package.json"), "utf8"),
@@ -411,7 +517,7 @@ test("existing plugin metadata follows the root version and drift is detectable"
   const drifted = runVersionScript("verify.mjs", fixture);
   assert.notEqual(drifted.status, 0);
   assert.match(drifted.stderr, /\.claude-plugin\/plugin\.json/);
-  assert.match(drifted.stderr, /\.codex-plugin\/plugin\.json/);
+  assert.doesNotMatch(drifted.stderr, /\.codex-plugin\/plugin\.json/);
   assert.match(drifted.stderr, /CHANGELOG\.md/);
 });
 
@@ -429,7 +535,10 @@ test("the PR check requires a changeset or an explained skip exemption", async (
     PR_HEAD_REF: "chore/internal-cleanup",
   });
   assert.notEqual(unexplainedSkip.status, 0);
-  assert.match(unexplainedSkip.stderr, /未发现 Changeset/);
+  assert.match(
+    unexplainedSkip.stderr,
+    /未发现本次 PR 新增或修改的 Changeset/,
+  );
 
   const skipWithoutReason = runVersionScript("check-pr.mjs", fixture, [], {
     PR_BODY: "skip-changeset:",
@@ -488,6 +597,82 @@ test("the PR check requires a changeset or an explained skip exemption", async (
   assert.match(withChangeset.stdout, /documented-change/);
 });
 
+test("the PR check only accepts valid changesets introduced by the pull request", async (t) => {
+  const baseFixture = await createFixture(t);
+  const pullRequestFixture = await createFixture(t);
+  const earlierChange = `
+类别：新增
+关联：#9
+
+这是 base 上已有的待发布记录。
+`;
+  await writeChangeset(
+    baseFixture,
+    "earlier-change",
+    "minor",
+    earlierChange,
+  );
+  await writeChangeset(
+    pullRequestFixture,
+    "earlier-change",
+    "minor",
+    earlierChange,
+  );
+
+  const environment = {
+    PR_BASE_ROOT: baseFixture,
+    PR_BODY: "",
+    PR_HEAD_REF: "fix/10-follow-up",
+    PR_ROOT: pullRequestFixture,
+  };
+  const inherited = runVersionScript(
+    "check-pr.mjs",
+    pullRequestFixture,
+    [],
+    environment,
+  );
+
+  assert.notEqual(inherited.status, 0);
+  assert.match(inherited.stderr, /未发现本次 PR 新增或修改的 Changeset/);
+
+  await writeFile(
+    path.join(pullRequestFixture, ".changeset", "empty.md"),
+    "\n",
+  );
+  const malformed = runVersionScript(
+    "check-pr.mjs",
+    pullRequestFixture,
+    [],
+    environment,
+  );
+
+  assert.notEqual(malformed.status, 0);
+  assert.match(malformed.stderr, /类别/);
+
+  await rm(path.join(pullRequestFixture, ".changeset", "empty.md"));
+  await writeChangeset(
+    pullRequestFixture,
+    "pull-request-change",
+    "patch",
+    `
+类别：修复
+关联：#10
+
+只校验本次 PR 引入的有效记录。
+`,
+  );
+  const valid = runVersionScript(
+    "check-pr.mjs",
+    pullRequestFixture,
+    [],
+    environment,
+  );
+
+  assert.equal(valid.status, 0, valid.stderr);
+  assert.match(valid.stdout, /pull-request-change/);
+  assert.doesNotMatch(valid.stdout, /earlier-change/);
+});
+
 test("repository wiring exposes separate entry points and a pinned read-only PR check", async () => {
   const packageJson = JSON.parse(
     await readFile(path.join(worktreeRoot, "package.json"), "utf8"),
@@ -513,7 +698,7 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
     path.join(worktreeRoot, ".github", "workflows", "changeset-check.yml"),
     "utf8",
   );
-  assert.match(workflow, /^  pull_request:/m);
+  assert.match(workflow, /^  pull_request_target:/m);
   assert.match(workflow, /^permissions:\n  contents: read$/m);
   assert.match(workflow, /cancel-in-progress: true/);
   assert.match(workflow, /persist-credentials: false/);
@@ -525,7 +710,34 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
     workflow,
     /uses: actions\/setup-node@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
   );
-  assert.match(workflow, /node scripts\/versioning\/check-pr\.mjs/);
+  assert.match(
+    workflow,
+    /uses: pnpm\/action-setup@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
+  );
+  assert.match(workflow, /node-version-file: base\/\.nvmrc/);
+  assert.equal(
+    workflow.match(/uses: actions\/checkout@/g)?.length,
+    2,
+  );
+  assert.match(
+    workflow,
+    /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/,
+  );
+  assert.match(
+    workflow,
+    /ref: refs\/pull\/\$\{\{ github\.event\.pull_request\.number \}\}\/head/,
+  );
+  assert.match(workflow, /node base\/scripts\/versioning\/check-pr\.mjs/);
+  assert.match(workflow, /working-directory: base/);
+  assert.match(
+    workflow,
+    /pnpm install --frozen-lockfile --ignore-scripts/,
+  );
+  assert.match(workflow, /PR_ROOT: \$\{\{ github\.workspace \}\}\/pr/);
+  assert.match(
+    workflow,
+    /PR_BASE_ROOT: \$\{\{ github\.workspace \}\}\/base/,
+  );
 });
 
 test("release documentation records the commands, metadata contract, and tradeoffs", async () => {
@@ -537,6 +749,7 @@ test("release documentation records the commands, metadata contract, and tradeof
   for (const required of [
     "pnpm changeset",
     "类别：",
+    "关联：",
     "迁移说明：",
     "pnpm version:prepare",
     "--approve-1-0",
@@ -544,6 +757,7 @@ test("release documentation records the commands, metadata contract, and tradeof
     "pnpm version:rehearse",
     "skip-changeset",
     "skip-changeset: <reason>",
+    "pull_request_target",
     "changeset-release/",
     ".claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",

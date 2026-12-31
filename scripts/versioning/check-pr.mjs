@@ -1,34 +1,8 @@
-import { readdir } from "node:fs/promises";
-import path from "node:path";
-
-const ignoredMarkdown = new Set([
-  "readme.md",
-  "agents.md",
-  "claude.md",
-  "gemini.md",
-]);
-
-async function findChangesets(root) {
-  try {
-    const entries = await readdir(path.join(root, ".changeset"), {
-      withFileTypes: true,
-    });
-
-    return entries
-      .filter(
-        (entry) =>
-          entry.isFile() &&
-          entry.name.endsWith(".md") &&
-          !ignoredMarkdown.has(entry.name.toLowerCase()),
-      )
-      .map((entry) => entry.name.replace(/\.md$/, ""));
-  } catch (error) {
-    if (error.code === "ENOENT") {
-      return [];
-    }
-    throw error;
-  }
-}
+import {
+  readProjectChangesets,
+  validateChangeset,
+} from "./changeset.mjs";
+import { readRootPackage } from "./metadata.mjs";
 
 function parseSkipExemption(body) {
   for (const line of body.split(/\r?\n/)) {
@@ -46,7 +20,15 @@ function parseSkipExemption(body) {
   return { mentioned: false, reason: null };
 }
 
-const root = process.cwd();
+function fingerprint(changeset) {
+  return JSON.stringify({
+    releases: changeset.releases,
+    summary: changeset.summary,
+  });
+}
+
+const root = process.env.PR_ROOT || process.cwd();
+const baseRoot = process.env.PR_BASE_ROOT || null;
 const author = process.env.PR_AUTHOR ?? "";
 const headRepository = process.env.PR_HEAD_REPO ?? "";
 const headRef = process.env.PR_HEAD_REF ?? "";
@@ -63,10 +45,48 @@ if (
   process.exit(0);
 }
 
-const changesets = await findChangesets(root);
-if (changesets.length > 0) {
-  console.log(`发现 Changeset：${changesets.join("、")}。`);
-  process.exit(0);
+let pullRequestChangesets;
+let baseChangesets = [];
+
+try {
+  pullRequestChangesets = await readProjectChangesets(root);
+  if (baseRoot) {
+    baseChangesets = await readProjectChangesets(baseRoot);
+  }
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
+
+const baseFingerprints = new Map(
+  baseChangesets.map((changeset) => [changeset.id, fingerprint(changeset)]),
+);
+const introducedChangesets = baseRoot
+  ? pullRequestChangesets.filter(
+      (changeset) =>
+        baseFingerprints.get(changeset.id) !== fingerprint(changeset),
+    )
+  : pullRequestChangesets;
+
+if (introducedChangesets.length > 0) {
+  const packageJson = await readRootPackage(root);
+
+  try {
+    const validated = introducedChangesets.map((changeset) =>
+      validateChangeset(changeset, {
+        allowOnePointZero: true,
+        currentVersion: packageJson.version,
+        packageName: packageJson.name,
+      }),
+    );
+    console.log(
+      `发现有效的 Changeset：${validated.map(({ id }) => id).join("、")}。`,
+    );
+    process.exit(0);
+  } catch (error) {
+    console.error(`Changeset 无效：${error.message}`);
+    process.exit(1);
+  }
 }
 
 const skipExemption = parseSkipExemption(body);
@@ -84,7 +104,7 @@ if (skipExemption.mentioned) {
 
 console.error(
   [
-    "未发现 Changeset。",
+    "未发现本次 PR 新增或修改的 Changeset。",
     "用户可感知的行为、安装方式或兼容性变化需要新增 Changeset。",
     "纯内部维护请在 PR 正文添加一行 `skip-changeset: 原因`。",
   ].join("\n"),

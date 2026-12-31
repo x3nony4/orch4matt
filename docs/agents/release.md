@@ -9,8 +9,12 @@ as a daily operation. Mutating release state requires the authorization in
 - The root `package.json` `version` is the only authoritative version. The
   initial usable version is `0.1.0`; infrastructure initialization does not
   create a tag, GitHub Release, or npm publication.
-- Before `1.0.0`, compatible fixes use a `patch` changeset and both new
-  capabilities and breaking changes use a `minor` changeset.
+- Impact categories map to explicit SemVer bumps. `类别：修复` requires `patch`;
+  `类别：新增` and `类别：变更` require `minor`; `类别：破坏性变更` requires
+  `minor` before `1.0.0` and `major` from `1.0.0` onward.
+- Before `1.0.0`, breaking changes use `minor` unless maintainers separately
+  approve `1.0.0`. Version preparation rejects a category whose frontmatter
+  bump does not match this policy.
 - `1.0.0` requires a separate maintainer decision. Version preparation rejects
   a `major` changeset while the root version is `0.x` unless the maintainer
   explicitly runs `pnpm version:prepare -- --approve-1-0`.
@@ -36,8 +40,8 @@ explicit `skip-changeset` exemption described below.
 
 Use `pnpm changeset` to create the record. This entry point only records
 pending changes and is separate from version preparation. Each new
-`.changeset/<id>.md` summary must begin with one category line and may include
-an Issue or Pull Request reference:
+`.changeset/<id>.md` summary must begin with the category on its first line and
+the association on its second line:
 
 ```md
 类别：新增
@@ -47,9 +51,10 @@ an Issue or Pull Request reference:
 ```
 
 The allowed category lines are `类别：新增`, `类别：变更`, `类别：修复`, and
-`类别：破坏性变更`. Use `关联：无` when no Issue or Pull Request applies. The
-changeset filename is retained in the changelog as its traceable source.
-Breaking changes must also include a concrete migration instruction:
+`类别：破坏性变更`. The association line must be `关联：<issue-or-pr>`, or
+`关联：无` when no Issue or Pull Request applies. The changeset filename is
+retained in the changelog as its traceable source. Breaking changes must also
+include a concrete migration instruction:
 
 ```md
 类别：破坏性变更
@@ -64,9 +69,17 @@ terms where they improve precision.
 
 ## Pull request check
 
-The read-only `Changeset Check` workflow runs on pull request edits and
-requires either a pending `.changeset/*.md` record or an explicit exemption.
-For internal maintenance, include this line in the pull request body:
+The read-only `Changeset Check` workflow runs on pull request edits. It uses
+`pull_request_target` to execute the checker from the trusted base revision,
+installs dependencies only from the trusted base lockfile with lifecycle
+scripts disabled, and reads the pull request tree as data. The checker never
+executes files from the pull request.
+
+The check compares the base and pull request trees and requires either a
+structurally valid `.changeset/*.md` record added or modified by the pull
+request, or an explicit exemption. A changeset that already exists on the base
+branch does not satisfy an unrelated pull request. For internal maintenance,
+include this line in the pull request body:
 
 ```text
 skip-changeset: <reason>
@@ -91,18 +104,20 @@ The check remains read-only and never creates recursive changesets or commits.
    once.
 3. It writes `CHANGELOG.md` sections in the stable order `新增`, `变更`, `修复`,
    `破坏性变更`, retaining the changeset id, related work, and migration notes.
-4. It synchronizes only existing version-bearing plugin metadata:
-   `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`. Missing
-   manifests are not created.
+4. It synchronizes an already-present `version` field in existing
+   `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json` files. Missing
+   manifests and manifests without a `version` field are left untouched.
 5. It verifies that the root version, changelog, and existing plugin metadata
    agree. A failure restores the snapshots rather than leaving a partial
    version.
 
 Use `pnpm version:verify` to detect drift between the root version,
-`CHANGELOG.md`, and existing plugin manifests. Use `pnpm version:rehearse` to
-run the isolated contract rehearsals in temporary directories. The rehearsals
-cover patch, minor, breaking-change, `1.0.0`, single-consumption, metadata sync,
-drift, and PR-check behavior.
+`CHANGELOG.md`, and existing plugin manifests. Once the root version is above
+the initial `0.1.0`, a missing `CHANGELOG.md` is drift. Use
+`pnpm version:rehearse` to run the isolated contract rehearsals in temporary
+directories. The rehearsals cover category-to-SemVer enforcement, patch, minor,
+breaking-change, `1.0.0`, single-consumption, metadata sync, drift, rollback,
+and PR-scoped check behavior.
 
 ## Release authority
 

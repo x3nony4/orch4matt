@@ -2,7 +2,11 @@ import { spawnSync } from "node:child_process";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readChangesets } from "@changesets/read";
+import {
+  CATEGORY_ORDER,
+  readProjectChangesets,
+  validateChangeset,
+} from "./changeset.mjs";
 import {
   fileExists,
   findVersionDrift,
@@ -10,58 +14,7 @@ import {
   VERSIONED_METADATA,
 } from "./metadata.mjs";
 
-const CATEGORY_ORDER = ["新增", "变更", "修复", "破坏性变更"];
 const cliPath = fileURLToPath(import.meta.resolve("@changesets/cli/bin.js"));
-
-function parseChangeset(changeset) {
-  const lines = changeset.summary.trim().split(/\r?\n/);
-  const categoryLine = lines.find((line) => /^类别：/.test(line));
-  const category = categoryLine?.replace(/^类别：/, "").trim();
-
-  if (!CATEGORY_ORDER.includes(category)) {
-    throw new Error(
-      `Changeset "${changeset.id}" 必须包含类别：${CATEGORY_ORDER.join("、")} 之一。`,
-    );
-  }
-
-  const references =
-    lines
-      .find((line) => /^关联：/.test(line))
-      ?.replace(/^关联：/, "")
-      .trim() ?? "无";
-  const migration =
-    lines
-      .find((line) => /^迁移说明：/.test(line))
-      ?.replace(/^迁移说明：/, "")
-      .trim() ?? null;
-  const summary = lines
-    .filter(
-      (line) =>
-        !/^类别：/.test(line) &&
-        !/^关联：/.test(line) &&
-        !/^迁移说明：/.test(line),
-    )
-    .join("\n")
-    .trim();
-
-  if (!summary) {
-    throw new Error(`Changeset "${changeset.id}" 缺少变更说明。`);
-  }
-
-  if (category === "破坏性变更" && !migration) {
-    throw new Error(
-      `Changeset "${changeset.id}" 属于破坏性变更，必须提供“迁移说明：...”。`,
-    );
-  }
-
-  return {
-    ...changeset,
-    category,
-    migration,
-    references,
-    summary,
-  };
-}
 
 function formatChangelogEntry(version, changesets) {
   const sections = [];
@@ -141,33 +94,27 @@ async function restoreFiles(snapshots) {
 }
 
 const root = process.cwd();
-const pending = await readChangesets(root);
+const pending = await readProjectChangesets(root);
 
 if (pending.length === 0) {
   console.log("没有待发布的 Changeset，版本保持不变。");
   process.exit(0);
 }
 
-const changesets = pending.map(parseChangeset);
 const currentPackageJson = JSON.parse(
   await readFile(path.join(root, "package.json"), "utf8"),
 );
-const currentMajor = Number(currentPackageJson.version.split(".")[0]);
-const requestsMajor = changesets.some((changeset) =>
-  changeset.releases.some(
-    (release) =>
-      release.name === currentPackageJson.name && release.type === "major",
-  ),
-);
-
-if (
-  currentMajor === 0 &&
-  requestsMajor &&
-  !process.argv.includes("--approve-1-0")
-) {
-  console.error(
-    "0.x 阶段不能自动生成 1.0.0；确认需要发布 1.0.0 时，显式传入 --approve-1-0。",
+let changesets;
+try {
+  changesets = pending.map((changeset) =>
+    validateChangeset(changeset, {
+      allowOnePointZero: process.argv.includes("--approve-1-0"),
+      currentVersion: currentPackageJson.version,
+      packageName: currentPackageJson.name,
+    }),
   );
+} catch (error) {
+  console.error(error.message);
   process.exit(1);
 }
 

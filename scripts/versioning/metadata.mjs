@@ -1,6 +1,8 @@
 import { access, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+const INITIAL_VERSION = "0.1.0";
+
 export const VERSIONED_METADATA = [
   ".claude-plugin/plugin.json",
   ".codex-plugin/plugin.json",
@@ -18,11 +20,12 @@ export async function fileExists(file) {
   }
 }
 
-export async function readRootVersion(root) {
-  const packageJson = JSON.parse(
-    await readFile(path.join(root, "package.json"), "utf8"),
-  );
+export async function readRootPackage(root) {
+  return JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
+}
 
+export async function readRootVersion(root) {
+  const packageJson = await readRootPackage(root);
   if (typeof packageJson.version !== "string") {
     throw new Error("根 package.json 缺少 version 字段。");
   }
@@ -40,6 +43,9 @@ export async function syncVersionedMetadata(root, version) {
     }
 
     const metadata = JSON.parse(await readFile(file, "utf8"));
+    if (!Object.hasOwn(metadata, "version")) {
+      continue;
+    }
     if (metadata.version === version) {
       continue;
     }
@@ -68,6 +74,10 @@ export async function findVersionDrift(root) {
         `CHANGELOG.md 最新版本是 ${latest}，根 package.json 是 ${rootVersion}。`,
       );
     }
+  } else if (rootVersion !== INITIAL_VERSION) {
+    errors.push(
+      `根 package.json 已是 ${rootVersion}，但缺少 CHANGELOG.md。`,
+    );
   }
 
   for (const relativePath of VERSIONED_METADATA) {
@@ -78,6 +88,9 @@ export async function findVersionDrift(root) {
 
     try {
       const metadata = JSON.parse(await readFile(file, "utf8"));
+      if (!Object.hasOwn(metadata, "version")) {
+        continue;
+      }
       if (metadata.version !== rootVersion) {
         errors.push(
           `${relativePath} 的 version 是 ${metadata.version ?? "缺失"}，根 package.json 是 ${rootVersion}。`,
