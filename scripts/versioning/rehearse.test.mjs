@@ -1219,8 +1219,18 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
     path.join(worktreeRoot, ".github", "workflows", "changeset-check.yml"),
     "utf8",
   );
-  assert.match(workflow, /^  pull_request_target:/m);
+  const triggerSection = workflow.slice(
+    workflow.indexOf("on:"),
+    workflow.indexOf("permissions:"),
+  );
+  assert.match(triggerSection, /^  pull_request:$/m);
+  assert.doesNotMatch(workflow, /pull_request_target/);
+  for (const eventType of ["opened", "synchronize", "reopened", "edited"]) {
+    assert.match(triggerSection, new RegExp(`^      - ${eventType}$`, "m"));
+  }
   assert.match(workflow, /^permissions:\n  contents: read$/m);
+  assert.doesNotMatch(workflow, /^\s+[a-z-]+:\s+write$/m);
+  assert.doesNotMatch(workflow, /\bsecrets\./);
   assert.match(workflow, /cancel-in-progress: true/);
   assert.match(workflow, /persist-credentials: false/);
   assert.match(
@@ -1256,6 +1266,52 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
   assert.equal(workflow.match(/uses: actions\/checkout@/g)?.length, 1);
 });
 
+test("repository merge policy records merge settings, observed checks, and rechecks", async () => {
+  const guide = await readFile(
+    path.join(worktreeRoot, "docs", "repository-policy.md"),
+    "utf8",
+  );
+
+  assert.match(guide, /^# Repository merge policy$/m);
+  for (const heading of [
+    "## Merge settings",
+    "## Branch protection",
+    "## Proposed branch-protection payload",
+    "## Post-default-branch rechecks",
+  ]) {
+    assert.match(guide, new RegExp(`^${heading}$`, "m"));
+  }
+
+  for (const required of [
+    "allow_squash_merge: true",
+    "allow_merge_commit: false",
+    "allow_rebase_merge: false",
+    'squash_merge_commit_title: "PR_TITLE"',
+    "delete_branch_on_merge: true",
+    "allow_auto_merge: false",
+    "required_approving_review_count: 0",
+    "required_conversation_resolution: true",
+    "required_linear_history: true",
+    "allow_force_pushes: false",
+    "allow_deletions: false",
+    "enforce_admins: true",
+    "signatures",
+    "merge queue",
+    "`Changeset Check` is not required until",
+    "PR title",
+    "Quality checks (Ubuntu)",
+    "Reference paths (ubuntu-latest)",
+    "Reference paths (windows-latest)",
+    "Reference paths (macos-latest)",
+    "read back",
+  ]) {
+    assert.ok(
+      guide.includes(required),
+      `missing merge policy term: ${required}`,
+    );
+  }
+});
+
 test("release documentation records the commands, metadata contract, and tradeoffs", async () => {
   const guide = await readFile(
     path.join(worktreeRoot, "docs", "agents", "release.md"),
@@ -1274,7 +1330,7 @@ test("release documentation records the commands, metadata contract, and tradeof
     "skip-changeset",
     "skip-changeset: <reason>",
     "merge-base",
-    "pull_request_target",
+    "pull_request",
     "changeset-release/",
     ".claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",
@@ -1301,4 +1357,6 @@ test("release documentation records the commands, metadata contract, and tradeof
   for (const term of ["@changesets/cli", "package.json", "CHANGELOG.md"]) {
     assert.ok(adr.includes(term), `missing ADR term: ${term}`);
   }
+  assert.doesNotMatch(guide, /pull_request_target/);
+  assert.doesNotMatch(adr, /pull_request_target/);
 });
