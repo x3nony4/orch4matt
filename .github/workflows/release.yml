@@ -1,0 +1,80 @@
+name: Manual Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_commit:
+        description: Full 40-character commit SHA on main to release
+        required: true
+        type: string
+      dry_run:
+        description: Preview only; set false to create the tag and GitHub Release
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: official-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Rehearse release contracts
+        run: node --test scripts/release/rehearse.test.mjs
+      - name: Validate candidate and print dry-run preview
+        env:
+          RELEASE_TARGET_COMMIT: ${{ inputs.target_commit }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          RELEASE_ACTOR: ${{ github.actor }}
+          RELEASE_API_URL: ${{ github.api_url }}
+          RELEASE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/release/release.mjs --dry-run
+
+  publish:
+    name: Publish official GitHub Release
+    needs: validate
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == false }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - name: Revalidate and create tag and GitHub Release
+        env:
+          RELEASE_TARGET_COMMIT: ${{ inputs.target_commit }}
+          RELEASE_REPOSITORY: ${{ github.repository }}
+          RELEASE_ACTOR: ${{ github.actor }}
+          RELEASE_API_URL: ${{ github.api_url }}
+          RELEASE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASE_REF: ${{ github.ref }}
+          RELEASE_TOKEN: ${{ github.token }}
+        run: node scripts/release/release.mjs --publish
