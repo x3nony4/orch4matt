@@ -44,12 +44,14 @@ layer.
    fields are left untouched. `version:verify` detects root/changelog drift,
    requires a changelog after the initial `0.1.0`, and checks existing version
    fields.
-6. **Keep the pull request check trusted and read-only.** The
-   `pull_request_target` workflow runs a checker from the trusted base
-   revision, installs only the trusted base lockfile dependencies without
-   lifecycle scripts, computes the merge-base from full history, and treats
-   the pull request and merge-base trees strictly as data. It accepts only
-   valid changeset records added or modified since that merge-base; records
+6. **Keep the pull request check trusted and read-only.** The `pull_request`
+   workflow runs for `opened`, `synchronize`, `reopened`, and `edited` with
+   only `contents: read`, no secrets, canceled stale runs, and unpersisted
+   checkout credentials. The job explicitly checks out the trusted base SHA,
+   installs only its lockfile dependencies without lifecycle scripts, runs its
+   checker, computes the merge-base from full history, and treats the pull
+   request and merge-base trees strictly as data. It accepts only valid
+   changeset records added or modified since that merge-base; records
    inherited from it do not pass later pull requests. Internal maintenance can
    add `skip-changeset: <reason>` to the pull request body. Automated
    `github-actions[bot]` pull requests from `changeset-release/` branches in

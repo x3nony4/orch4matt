@@ -48,13 +48,13 @@ The repository contract and isolated rehearsal cover these behaviors:
 Run the isolated rehearsal with `pnpm version:rehearse`; use `pnpm check` for
 the deterministic repository quality gate.
 
-The existing `Changeset Check` workflow exempts only
-`github-actions[bot]` pull requests from `changeset-release/` branches in this
-repository. Its check runs from the trusted base revision, installs trusted
-base dependencies with scripts disabled, treats the pull request tree as data,
-and writes no files. The exemption neither commits nor creates another
-changeset, so the version pull request cannot recursively trigger a new
-changeset or version update.
+The existing `Changeset Check` workflow runs on `pull_request` with read-only
+permissions and exempts only `github-actions[bot]` pull requests from
+`changeset-release/` branches in this repository. Its job checks out the
+trusted base revision, installs trusted base dependencies with scripts
+disabled, treats the pull request tree as data, and writes no files. The
+exemption neither commits nor creates another changeset, so the version pull
+request cannot recursively trigger a new changeset or version update.
 
 ## Permissions and repository setting
 
@@ -64,6 +64,10 @@ Repository readback on 2026-12-31 UTC showed:
 - `can_approve_pull_request_reviews`: `false`.
 - `allow_auto_merge`: `false`.
 - `main` branch protection: not configured.
+
+The approved merge targets, proposed branch-protection payload, and required
+post-default-branch readback are recorded in the
+[repository merge policy](repository-policy.md).
 
 Keep the repository default at read-only. This task does not change
 repository settings. After explicit special authorization, a maintainer must
@@ -95,12 +99,14 @@ Untrusted pull request code never runs in this high-permission job, and a
 normal pull request receives neither this job's token nor any release
 credential.
 
-`Changeset Check` does use `pull_request_target`, but its permissions are
-`contents: read`, checkout runs with persisted credentials disabled, and the
-checker executes from the trusted base revision. Changes from the untrusted
-head are inspected as files only. The active quality workflow likewise has
-only `contents: read`, runs on `pull_request` without secrets, and leaves
-publication credentials unavailable.
+`Changeset Check` uses `pull_request`. Because GitHub evaluates a pull request
+workflow definition from the pull request merge ref, the workflow itself is
+also treated as untrusted execution: it has only `contents: read`, uses no
+secrets, and disables persisted checkout credentials. Its job then checks out
+the event's trusted base SHA, executes the base revision's checker and locked
+dependencies, and inspects changes from the untrusted head as files only. The
+active quality workflow has the same read-only, secret-free boundary and
+leaves publication credentials unavailable.
 
 GitHub suppresses new workflow runs for events created by `GITHUB_TOKEN`. A
 version pull request created or updated by `changesets/action` can therefore
@@ -118,8 +124,8 @@ Use these steps when GitHub requires a human action:
 2. If a new or updated version pull request has no normal checks because it
    was created with `GITHUB_TOKEN`, open the pull request and choose **Close
    pull request**, then **Reopen pull request**. The maintainer-generated
-   reopen event starts the normal `pull_request` and `pull_request_target`
-   checks. Approve any resulting run as in step 1.
+   reopen event starts the normal `pull_request` checks. Approve any resulting
+   run as in step 1.
 3. To repeat automation against the same `main` commit, open **Actions**,
    select the `Version PR` workflow and completed run, then choose **Re-run all
    jobs**. The run targets the same `changeset-release/main` branch and

@@ -71,11 +71,13 @@ terms where they improve precision.
 
 ## Pull request check
 
-The read-only `Changeset Check` workflow runs on pull request edits. It uses
-`pull_request_target` to execute the checker from the trusted base revision,
-installs dependencies only from the trusted base lockfile with lifecycle
-scripts disabled, and reads the pull request tree as data. The checker never
-executes files from the pull request.
+The read-only `Changeset Check` workflow runs on `pull_request` for `opened`,
+`synchronize`, `reopened`, and `edited`. It has only `contents: read`, uses no
+secrets, cancels superseded runs, and disables persisted checkout credentials.
+The job explicitly checks out the pull request base SHA, installs dependencies
+only from that trusted base lockfile with lifecycle scripts disabled, and runs
+the base revision's checker. It fetches the pull request head and merge-base
+trees as data; the checker never executes files from the pull request.
 
 The check compares the merge-base and pull request trees and requires either a
 structurally valid `.changeset/*.md` record added or modified since the pull

@@ -160,6 +160,10 @@ record to the reviewed PR title and description. The tradeoff is that
 intermediate commits and their individual authorship are collapsed, so use
 the PR body to preserve context that should remain on `main`.
 
+The approved merge settings, `main` protection target, proposed API payload,
+and post-default-branch readback are recorded in the
+[repository merge policy](docs/repository-policy.md).
+
 ### Reproduce the local guards
 
 Use a disposable clone so experiments cannot affect your working checkout:
