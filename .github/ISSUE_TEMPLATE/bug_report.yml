@@ -1,0 +1,73 @@
+name: Bug report
+description: Report a reproducible defect in repository tooling, documentation, or workflows
+title: "[Bug]: "
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a defect. Search existing issues first.
+
+        **Do not include secrets or sensitive data** such as tokens, credentials, private prompts, or personal information. Redact logs before posting. Report security vulnerabilities privately as described in the [security policy](https://github.com/x3nony4/orch4matt/security/policy).
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a matching report.
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What is wrong, and which part of the repository or workflow is affected?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Provide the commit SHA, tag, or version where the issue occurs.
+      placeholder: main@commit-sha or version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the smallest sequence that consistently reproduces the problem.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: redacted-output
+    attributes:
+      label: Redacted output
+      description: Include relevant errors or logs after removing secrets and personal data. Write N/A if there is no output.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add environment details or anything else that may help.
+    validations:
+      required: false
