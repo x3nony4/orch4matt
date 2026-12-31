@@ -10,13 +10,14 @@ orch4matt 是面向 Matt Pocock Skills 的工程工作流编排工具。仓库�
 - 精确的 Node.js 与 pnpm 版本，以及可复现的依赖锁文件。
 - 跨平台的文本、Markdown、二进制文件和本地生成物约定。
 - 可离线重复执行的 Markdown 格式检查、Lint、本地引用完整性检查与 Ubuntu CI 入口。
+- 保留部分暂存内容的 Husky 与 lint-staged 提交钩子、Commitlint 提交信息校验和只读 PR 标题检查。
 - `docs/agents/` 下的 Agent 协作约定。
 
 当前没有可安装的 Skill、CLI、调度器或 npm 发布包。
 
 ## 计划中的能力
 
-后续将以 Agent Skill 作为交付单元，为 Codex 和 Claude Code 等宿主提供工程工作流编排，并逐步补齐提交钩子、提交与 PR 标题校验以及版本发布流程。计划中的能力尚未交付，当前版本不应作为产品使用。
+后续将以 Agent Skill 作为交付单元，为 Codex 和 Claude Code 等宿主提供工程工作流编排，并推进版本发布流程。上述能力尚未交付，当前版本不应作为产品使用。
 
 ## 开发环境
 
@@ -61,11 +62,14 @@ pnpm lint:fix     # 修复可自动处理的 lint 问题
 pnpm fix          # 依次执行 format 和 lint:fix
 pnpm references:local # 检查本地文件、路径和标题锚点
 pnpm references:test  # 运行路径敏感的引用检查合约
+pnpm git:rehearse    # 在隔离克隆中演练提交钩子和 PR 标题检查
 ```
 
 PR 更新与 `main` 分支推送会运行同一检查；过期 PR 检查会自动取消。完整的检查策略见
 [Markdown 质量策略](docs/adr/0002-markdown-quality-strategy.md)；本地失败复现、跨平台覆盖和单独的外部链接报告见
 [验证指南](docs/verification.md)。
+分支、提交、PR 标题与 Squash Merge 规则见
+[Git 工作流 ADR](docs/adr/0003-git-workflow.md)。
 
 ## 未来 Skill 的安装条件
 

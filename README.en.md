@@ -11,13 +11,15 @@ orch4matt is an engineering workflow orchestration tool for Matt Pocock Skills. 
 - Cross-platform conventions for text, Markdown, binary assets, and local outputs.
 - An offline-repeatable Markdown quality gate with local reference integrity
   and an Ubuntu CI entry point.
+- Husky and lint-staged commit hooks that preserve partially staged work,
+  Commitlint message validation, and read-only PR title checks.
 - Agent collaboration guidance under `docs/agents/`.
 
 There is no installable Skill, CLI, scheduler, or npm release yet.
 
 ## Planned capabilities
 
-Future work will deliver Agent Skills as the unit of distribution, bringing engineering workflow orchestration to hosts such as Codex and Claude Code. Planned work also includes commit hooks, commit and pull request title checks, and versioned releases. These capabilities are not available yet and the current repository is not a usable product.
+Future work will deliver Agent Skills as the unit of distribution, bringing engineering workflow orchestration to hosts such as Codex and Claude Code, and prepare versioned releases. These capabilities are not available yet and the current repository is not a usable product.
 
 ## Development environment
 
@@ -63,6 +65,7 @@ pnpm lint:fix     # fix automatically fixable lint issues
 pnpm fix          # run format followed by lint:fix
 pnpm references:local # check local files, paths, and heading anchors
 pnpm references:test  # run path-sensitive reference contracts
+pnpm git:rehearse     # rehearse commit hooks and PR title checks in clones
 ```
 
 The same check runs on pull request updates and pushes to `main`; superseded
@@ -71,6 +74,8 @@ pull request runs are cancelled. See the
 the full policy and the
 [verification guide](docs/verification.md) for local failure reproduction,
 cross-platform coverage, and the separate weekly/manual external-link report.
+See the [Git workflow ADR](docs/adr/0003-git-workflow.md) for branch, commit,
+PR title, and Squash Merge rules.
 
 ## Future Skill installation requirements
 

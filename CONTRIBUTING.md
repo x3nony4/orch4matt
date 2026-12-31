@@ -41,6 +41,46 @@ Examples:
 - `fix/123-timeout`
 - `chore/refresh-links`
 
+## Commits and local hooks
+
+Use [Conventional Commits](https://www.conventionalcommits.org/) for every
+commit. The header is `type(scope)!: description`, with these rules:
+
+- `type` is a lowercase English type such as `feat`, `fix`, `docs`,
+  `refactor`, `test`, `chore`, `ci`, `build`, or `perf`.
+- `scope` is optional and lowercase when present.
+- The complete header is at most 100 characters. The subject may use Chinese,
+  mixed Chinese and English, or generated English text.
+- Mark a breaking change with `!` before the colon, a `BREAKING CHANGE:`
+  footer, or both. Commit bodies and Issue footers are optional.
+
+Examples:
+
+```text
+feat(cli): 支持中文提交说明
+chore(deps): Bump pnpm from 12.30.0 to 12.31.0
+refactor(api)!: 移除旧入口
+```
+
+Husky installs the local guards through the package `prepare` script. The
+`pre-commit` hook runs `lint-staged`, which formats supported staged files with
+Prettier and checks or fixes staged Markdown with markdownlint-cli2. Unstaged
+edits and unrelated files stay outside the commit, including when only part of
+a file is staged. If formatting changes lines that overlap an unstaged hunk,
+the restore cannot apply; lint-staged rolls back the attempt so work is not
+lost. Separate or restage the overlapping hunk and retry.
+
+The `commit-msg` hook runs Commitlint and rejects a missing type, uppercase
+type or scope, or a header over 100 characters. There is no `pre-push` hook.
+The hooks do not alter Git signing settings; keep your local signing habit
+and do not bypass the guards with `--no-verify` or signing overrides.
+
+Run the isolated real-Git rehearsals after installing dependencies:
+
+```sh
+pnpm git:rehearse
+```
+
 ## Dependency maintenance
 
 Dependabot update policy, Node.js and pnpm review steps, Action pinning,
@@ -80,7 +120,8 @@ checks. Use `pnpm references:test` for the path-sensitive contract suite. See
 the [verification guide](docs/verification.md) for failure reproduction,
 cross-platform coverage, and the separate weekly/manual external-link report,
 and the [quality strategy](docs/adr/0002-markdown-quality-strategy.md) for the
-check boundaries.
+check boundaries. `pnpm git:rehearse` verifies the commit hooks, partial
+staging, message grammar, and PR title checker in disposable clones.
 
 ## Pull requests
 
@@ -88,9 +129,64 @@ Complete every applicable section of the pull request template. Describe what
 motivated the change, what changed, and how it was verified. Link related work
 to an Issue, or explain why the lightweight-edit exception applies.
 
+### PR titles and validation
+
+The PR title must follow the same Conventional Commit rules as a commit
+header, because Squash Merge uses it verbatim on `main`. The read-only
+`PR Title` workflow runs on `pull_request_target` for `opened`, `synchronize`,
+and `edited`. It checks out the trusted base commit, contains only
+`contents: read`, uses no repository secrets, and passes the untrusted title
+through `PR_TITLE` to `pnpm pr-title:check` rather than interpolating it into
+a shell command. Actions are pinned to full commit SHAs.
+
+Check a title locally with:
+
+```sh
+PR_TITLE='feat(ci): validate pull request titles' pnpm pr-title:check
+PR_TITLE='missing type' pnpm pr-title:check
+```
+
+The first command passes and the second reports the missing type. Do not put
+secrets or sensitive details in a PR title or body.
+
+### Squash Merge
+
+Only Squash Merge is accepted. A short-lived branch may contain several
+reviewable commits, but `main` receives one commit per pull request. This
+keeps history linear, makes the change easy to revert, and ties the permanent
+record to the reviewed PR title and description. The tradeoff is that
+intermediate commits and their individual authorship are collapsed, so use
+the PR body to preserve context that should remain on `main`.
+
+### Reproduce the local guards
+
+Use a disposable clone so experiments cannot affect your working checkout:
+
+```sh
+git clone . ../orch4matt-git-repro
+cd ../orch4matt-git-repro
+pnpm install --frozen-lockfile
+git switch -c docs/8-git-guard-repro
+printf '# Guide\n\nOriginal.\n' > guide.md
+git add guide.md
+printf '\nUnstaged change.\n' >> guide.md
+git commit -m "docs: 验证暂存钩子"
+git status --short
+```
+
+The commit succeeds, and `git status --short` still shows `guide.md` with an
+unstaged change. Repeat with a malformed message such as
+`git commit --allow-empty -m "missing type"` and confirm that Commitlint
+blocks it. Inspect `.husky/pre-commit`, `.husky/commit-msg`, and
+`commitlint.config.mjs` for the exact local configuration. The automated
+reproduction is `pnpm git:rehearse`.
+
 Only check a verification box after performing the corresponding work and
 recording its result. Leave it unchecked and explain why when a check was not
 run or does not apply. Do not mark an unperformed check as passed.
 
 Report security vulnerabilities through the private channel in
 [SECURITY.md](SECURITY.md), never in a public Issue or pull request.
+
+The full rationale and tradeoffs are recorded in
+[ADR 0003: Git workflow](docs/adr/0003-git-workflow.md).
