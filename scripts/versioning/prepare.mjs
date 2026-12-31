@@ -68,9 +68,7 @@ async function snapshotFiles(root, changesets) {
   const files = [
     path.join(root, "package.json"),
     path.join(root, "CHANGELOG.md"),
-    ...VERSIONED_METADATA.map((relativePath) =>
-      path.join(root, relativePath),
-    ),
+    ...VERSIONED_METADATA.map((relativePath) => path.join(root, relativePath)),
     ...changesets.map((changeset) =>
       path.join(root, ".changeset", `${changeset.id}.md`),
     ),

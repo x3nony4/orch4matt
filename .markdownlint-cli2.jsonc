@@ -1,0 +1,18 @@
+{
+  "globs": ["**/*.md", "**/*.markdown"],
+  "ignores": [".cache/**", ".pnpm-store/**", "node_modules/**"],
+  "gitignore": true,
+  "config": {
+    "MD013": false,
+    "MD033": {
+      "allowed_elements": ["br", "details", "summary"],
+    },
+  },
+  "overrides": [
+    {
+      "filter": [".github/pull_request_template.md"],
+      "config": { "MD041": false },
+      "combine": "merge",
+    },
+  ],
+}

@@ -1,14 +1,9 @@
-import {
-  readProjectChangesets,
-  validateChangeset,
-} from "./changeset.mjs";
+import { readProjectChangesets, validateChangeset } from "./changeset.mjs";
 import { readRootPackage } from "./metadata.mjs";
 
 function parseSkipExemption(body) {
   for (const line of body.split(/\r?\n/)) {
-    const match = line
-      .trim()
-      .match(/^skip-changeset(?:\s*[:：]\s*(.*))?$/i);
+    const match = line.trim().match(/^skip-changeset(?:\s*[:：]\s*(.*))?$/i);
     if (match) {
       return {
         mentioned: true,

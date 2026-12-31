@@ -250,8 +250,14 @@ test("0.x capabilities and breaking changes bump minor and organize the Chinese 
     changelog.indexOf(`### ${category}`),
   );
 
-  assert.ok(headings.every((index) => index >= 0), changelog);
-  assert.deepEqual([...headings].sort((left, right) => left - right), headings);
+  assert.ok(
+    headings.every((index) => index >= 0),
+    changelog,
+  );
+  assert.deepEqual(
+    [...headings].sort((left, right) => left - right),
+    headings,
+  );
   assert.match(changelog, /提供独立的版本准备入口。/);
   assert.match(changelog, /统一版本相关的提示信息。/);
   assert.match(changelog, /修正兼容性问题。/);
@@ -433,15 +439,10 @@ test("a post-CLI metadata failure restores versions, changelog, and consumed rec
 
   assert.notEqual(result.status, 0);
   assert.equal(await readVersionFixture(fixture), "0.1.0");
-  await access(
-    path.join(fixture, ".changeset", "rollback-after-version.md"),
-  );
+  await access(path.join(fixture, ".changeset", "rollback-after-version.md"));
   await assert.rejects(access(path.join(fixture, "CHANGELOG.md")));
   assert.equal(
-    await readFile(
-      path.join(fixture, ".claude-plugin", "plugin.json"),
-      "utf8",
-    ),
+    await readFile(path.join(fixture, ".claude-plugin", "plugin.json"), "utf8"),
     "{ invalid json\n",
   );
 });
@@ -468,9 +469,7 @@ test("1.0.0 requires an explicit decision while later major bumps follow SemVer"
   assert.equal(await readVersionFixture(fixture), "0.1.0");
   await access(path.join(fixture, ".changeset", "one-point-zero.md"));
 
-  const approved = runVersionScript("prepare.mjs", fixture, [
-    "--approve-1-0",
-  ]);
+  const approved = runVersionScript("prepare.mjs", fixture, ["--approve-1-0"]);
 
   assert.equal(approved.status, 0, approved.stderr);
   assert.equal(await readVersionFixture(fixture), "1.0.0");
@@ -541,10 +540,7 @@ test("existing plugin metadata follows the root version and drift is detectable"
 
   assert.equal(prepare.status, 0, prepare.stderr);
   const claudePlugin = JSON.parse(
-    await readFile(
-      path.join(fixture, ".claude-plugin", "plugin.json"),
-      "utf8",
-    ),
+    await readFile(path.join(fixture, ".claude-plugin", "plugin.json"), "utf8"),
   );
   const codexPlugin = JSON.parse(
     await readFile(path.join(fixture, ".codex-plugin", "plugin.json"), "utf8"),
@@ -597,10 +593,7 @@ test("the PR check requires a changeset or an explained skip exemption", async (
     PR_HEAD_REF: "chore/internal-cleanup",
   });
   assert.notEqual(unexplainedSkip.status, 0);
-  assert.match(
-    unexplainedSkip.stderr,
-    /未发现本次 PR 新增或修改的 Changeset/,
-  );
+  assert.match(unexplainedSkip.stderr, /未发现本次 PR 新增或修改的 Changeset/);
 
   const skipWithoutReason = runVersionScript("check-pr.mjs", fixture, [], {
     PR_BODY: "skip-changeset:",
@@ -788,19 +781,13 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
   assert.match(workflow, /git worktree add --detach \.\.\/merge-base/);
   assert.match(workflow, /node base\/scripts\/versioning\/check-pr\.mjs/);
   assert.match(workflow, /working-directory: base/);
-  assert.match(
-    workflow,
-    /pnpm install --frozen-lockfile --ignore-scripts/,
-  );
+  assert.match(workflow, /pnpm install --frozen-lockfile --ignore-scripts/);
   assert.match(workflow, /PR_ROOT: \$\{\{ github\.workspace \}\}\/pr/);
   assert.match(
     workflow,
     /PR_MERGE_BASE_ROOT: \$\{\{ github\.workspace \}\}\/merge-base/,
   );
-  assert.equal(
-    workflow.match(/uses: actions\/checkout@/g)?.length,
-    1,
-  );
+  assert.equal(workflow.match(/uses: actions\/checkout@/g)?.length, 1);
 });
 
 test("release documentation records the commands, metadata contract, and tradeoffs", async () => {
@@ -826,16 +813,14 @@ test("release documentation records the commands, metadata contract, and tradeof
     ".claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",
   ]) {
-    assert.ok(guide.includes(required), `missing release guide term: ${required}`);
+    assert.ok(
+      guide.includes(required),
+      `missing release guide term: ${required}`,
+    );
   }
 
   const adr = await readFile(
-    path.join(
-      worktreeRoot,
-      "docs",
-      "adr",
-      "0004-version-and-release.md",
-    ),
+    path.join(worktreeRoot, "docs", "adr", "0004-version-and-release.md"),
     "utf8",
   );
   assert.match(adr, /^# ADR 0004:/);

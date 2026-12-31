@@ -75,9 +75,7 @@ export async function findVersionDrift(root) {
       );
     }
   } else if (rootVersion !== INITIAL_VERSION) {
-    errors.push(
-      `根 package.json 已是 ${rootVersion}，但缺少 CHANGELOG.md。`,
-    );
+    errors.push(`根 package.json 已是 ${rootVersion}，但缺少 CHANGELOG.md。`);
   }
 
   for (const relativePath of VERSIONED_METADATA) {

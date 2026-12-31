@@ -8,7 +8,9 @@
   "license": "MIT",
   "devDependencies": {
     "@changesets/cli": "3.2.0",
-    "@changesets/read": "1.1.0"
+    "@changesets/read": "1.1.0",
+    "markdownlint-cli2": "0.25.0",
+    "prettier": "3.10.3"
   },
   "engines": {
     "node": "26.15.1"
@@ -17,6 +19,12 @@
   "scripts": {
     "changeset": "changeset",
     "changeset:check": "node scripts/versioning/check-pr.mjs",
+    "check": "pnpm format:check && pnpm lint",
+    "fix": "pnpm format && pnpm lint:fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "markdownlint-cli2",
+    "lint:fix": "markdownlint-cli2 --fix",
     "version:prepare": "node scripts/versioning/prepare.mjs",
     "version:rehearse": "node --test scripts/versioning/rehearse.test.mjs",
     "version:verify": "node scripts/versioning/verify.mjs"

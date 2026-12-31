@@ -1,8 +1,7 @@
 import { readChangesets } from "@changesets/read";
 
 export const CATEGORY_ORDER = ["新增", "变更", "修复", "破坏性变更"];
-const ISSUE_OR_PR_REFERENCE =
-  String.raw`(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#[1-9]\d*`;
+const ISSUE_OR_PR_REFERENCE = String.raw`(?:[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)?#[1-9]\d*`;
 const REFERENCES_PATTERN = new RegExp(
   String.raw`^(?:无|${ISSUE_OR_PR_REFERENCE}(?:(?:\s*[,，、]\s*|\s+)${ISSUE_OR_PR_REFERENCE})*)$`,
 );
@@ -70,9 +69,7 @@ export function validateChangeset(
     throw new Error(`Changeset "${changeset.id}" 只能包含一行“迁移说明：”。`);
   }
 
-  const migration = migrationLines[0]
-    ?.replace(/^迁移说明：/, "")
-    .trim();
+  const migration = migrationLines[0]?.replace(/^迁移说明：/, "").trim();
   if (category === "破坏性变更" && !migration) {
     throw new Error(
       `Changeset "${changeset.id}" 属于破坏性变更，必须提供“迁移说明：...”。`,
