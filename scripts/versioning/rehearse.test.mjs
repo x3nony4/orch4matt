@@ -1,0 +1,575 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import {
+  access,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+const worktreeRoot = path.resolve(scriptDirectory, "../..");
+
+async function createFixture(t, version = "0.1.0") {
+  const directory = await mkdtemp(path.join(tmpdir(), "orch4matt-versioning-"));
+
+  t.after(async () => {
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await writeFile(
+    path.join(directory, "package.json"),
+    `${JSON.stringify(
+      {
+        name: "orch4matt",
+        version,
+        private: true,
+        type: "module",
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  await mkdir(path.join(directory, ".changeset"));
+  await writeFile(
+    path.join(directory, ".changeset", "config.json"),
+    `${JSON.stringify(
+      {
+        changelog: false,
+        commit: false,
+        fixed: [],
+        linked: [],
+        access: "restricted",
+        baseBranch: "main",
+        updateInternalDependents: "out-of-range",
+        privatePackages: {
+          version: true,
+          tag: false,
+        },
+      },
+      null,
+      2,
+    )}\n`,
+  );
+
+  return directory;
+}
+
+async function writeChangeset(directory, id, bump, body) {
+  await writeFile(
+    path.join(directory, ".changeset", `${id}.md`),
+    `---\n"orch4matt": ${bump}\n---\n\n${body.trim()}\n`,
+  );
+}
+
+function runVersionScript(script, cwd, args = [], env = {}) {
+  return spawnSync(
+    process.execPath,
+    [path.join(scriptDirectory, script), ...args],
+    {
+      cwd,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        ...env,
+      },
+    },
+  );
+}
+
+async function readVersionFixture(directory) {
+  const packageJson = JSON.parse(
+    await readFile(path.join(directory, "package.json"), "utf8"),
+  );
+  return packageJson.version;
+}
+
+test("version preparation is a no-op when there are no pending changesets", async (t) => {
+  const fixture = await createFixture(t);
+
+  const result = runVersionScript("prepare.mjs", fixture);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /没有待发布的 Changeset/);
+  assert.equal(await readVersionFixture(fixture), "0.1.0");
+  await assert.rejects(access(path.join(fixture, "CHANGELOG.md")));
+});
+
+test("a compatible fix bumps the 0.x patch version and is consumed once", async (t) => {
+  const fixture = await createFixture(t);
+  await writeChangeset(
+    fixture,
+    "compatible-fix",
+    "patch",
+    `
+类别：修复
+关联：#10
+
+修正兼容性问题。
+`,
+  );
+
+  const firstRun = runVersionScript("prepare.mjs", fixture);
+
+  assert.equal(firstRun.status, 0, firstRun.stderr);
+  assert.equal(await readVersionFixture(fixture), "0.1.1");
+  await assert.rejects(
+    access(path.join(fixture, ".changeset", "compatible-fix.md")),
+  );
+
+  const changelog = await readFile(path.join(fixture, "CHANGELOG.md"), "utf8");
+  assert.match(changelog, /^# orch4matt\n/);
+  assert.match(changelog, /^## 0\.1\.1$/m);
+  assert.match(changelog, /^### 修复$/m);
+  assert.match(changelog, /修正兼容性问题。/);
+  assert.match(changelog, /来源：`compatible-fix`/);
+  assert.match(changelog, /关联：#10/);
+
+  const secondRun = runVersionScript("prepare.mjs", fixture);
+
+  assert.equal(secondRun.status, 0, secondRun.stderr);
+  assert.match(secondRun.stdout, /没有待发布的 Changeset/);
+  assert.equal(await readVersionFixture(fixture), "0.1.1");
+  assert.equal(
+    (await readdir(path.join(fixture, ".changeset"))).filter((name) =>
+      name.endsWith(".md"),
+    ).length,
+    0,
+  );
+  assert.equal(
+    (await readFile(path.join(fixture, "CHANGELOG.md"), "utf8")).match(
+      /^## 0\.1\.1$/gm,
+    )?.length,
+    1,
+  );
+});
+
+test("0.x capabilities and breaking changes bump minor and organize the Chinese changelog", async (t) => {
+  const fixture = await createFixture(t);
+  await writeChangeset(
+    fixture,
+    "new-capability",
+    "minor",
+    `
+类别：新增
+关联：#10
+
+提供独立的版本准备入口。
+`,
+  );
+  await writeChangeset(
+    fixture,
+    "behavior-adjustment",
+    "patch",
+    `
+类别：变更
+关联：#10
+
+统一版本相关的提示信息。
+`,
+  );
+  await writeChangeset(
+    fixture,
+    "compatibility-fix",
+    "patch",
+    `
+类别：修复
+关联：#10
+
+修正兼容性问题。
+`,
+  );
+  await writeChangeset(
+    fixture,
+    "breaking-change",
+    "minor",
+    `
+类别：破坏性变更
+关联：#10
+
+移除旧的发布入口。
+迁移说明：改用 \`pnpm version:prepare\` 准备候选版本。
+`,
+  );
+
+  const result = runVersionScript("prepare.mjs", fixture);
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(await readVersionFixture(fixture), "0.2.0");
+  const changelog = await readFile(path.join(fixture, "CHANGELOG.md"), "utf8");
+  const headings = ["新增", "变更", "修复", "破坏性变更"].map((category) =>
+    changelog.indexOf(`### ${category}`),
+  );
+
+  assert.ok(headings.every((index) => index >= 0), changelog);
+  assert.deepEqual([...headings].sort((left, right) => left - right), headings);
+  assert.match(changelog, /提供独立的版本准备入口。/);
+  assert.match(changelog, /统一版本相关的提示信息。/);
+  assert.match(changelog, /修正兼容性问题。/);
+  assert.match(changelog, /移除旧的发布入口。/);
+  assert.match(
+    changelog,
+    /迁移说明：改用 `pnpm version:prepare` 准备候选版本。/,
+  );
+  assert.equal(
+    (await readdir(path.join(fixture, ".changeset"))).filter((name) =>
+      name.endsWith(".md"),
+    ).length,
+    0,
+  );
+});
+
+test("a breaking change without migration notes is rejected before files change", async (t) => {
+  const fixture = await createFixture(t);
+  await writeChangeset(
+    fixture,
+    "missing-migration",
+    "minor",
+    `
+类别：破坏性变更
+关联：#10
+
+移除旧的发布入口。
+`,
+  );
+
+  const result = runVersionScript("prepare.mjs", fixture);
+
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /迁移说明/);
+  assert.equal(await readVersionFixture(fixture), "0.1.0");
+  await access(path.join(fixture, ".changeset", "missing-migration.md"));
+  await assert.rejects(access(path.join(fixture, "CHANGELOG.md")));
+});
+
+test("a post-CLI metadata failure restores versions, changelog, and consumed records", async (t) => {
+  const fixture = await createFixture(t);
+  await mkdir(path.join(fixture, ".claude-plugin"));
+  await writeFile(
+    path.join(fixture, ".claude-plugin", "plugin.json"),
+    "{ invalid json\n",
+  );
+  await writeChangeset(
+    fixture,
+    "rollback-after-version",
+    "patch",
+    `
+类别：修复
+关联：#10
+
+验证失败时恢复完整状态。
+`,
+  );
+
+  const result = runVersionScript("prepare.mjs", fixture);
+
+  assert.notEqual(result.status, 0);
+  assert.equal(await readVersionFixture(fixture), "0.1.0");
+  await access(
+    path.join(fixture, ".changeset", "rollback-after-version.md"),
+  );
+  await assert.rejects(access(path.join(fixture, "CHANGELOG.md")));
+  assert.equal(
+    await readFile(
+      path.join(fixture, ".claude-plugin", "plugin.json"),
+      "utf8",
+    ),
+    "{ invalid json\n",
+  );
+});
+
+test("1.0.0 requires an explicit decision while later major bumps follow SemVer", async (t) => {
+  const fixture = await createFixture(t);
+  await writeChangeset(
+    fixture,
+    "one-point-zero",
+    "major",
+    `
+类别：破坏性变更
+关联：#10
+
+发布稳定的 1.0.0 公共接口。
+迁移说明：升级前查看完整迁移指南。
+`,
+  );
+
+  const blocked = runVersionScript("prepare.mjs", fixture);
+
+  assert.notEqual(blocked.status, 0);
+  assert.match(blocked.stderr, /--approve-1-0/);
+  assert.equal(await readVersionFixture(fixture), "0.1.0");
+  await access(path.join(fixture, ".changeset", "one-point-zero.md"));
+
+  const approved = runVersionScript("prepare.mjs", fixture, [
+    "--approve-1-0",
+  ]);
+
+  assert.equal(approved.status, 0, approved.stderr);
+  assert.equal(await readVersionFixture(fixture), "1.0.0");
+  await assert.rejects(
+    access(path.join(fixture, ".changeset", "one-point-zero.md")),
+  );
+
+  const stableFixture = await createFixture(t, "1.0.0");
+  await writeChangeset(
+    stableFixture,
+    "stable-major",
+    "major",
+    `
+类别：破坏性变更
+关联：#10
+
+移除已弃用的公共接口。
+迁移说明：改用新的公共接口。
+`,
+  );
+
+  const stableResult = runVersionScript("prepare.mjs", stableFixture);
+
+  assert.equal(stableResult.status, 0, stableResult.stderr);
+  assert.equal(await readVersionFixture(stableFixture), "2.0.0");
+});
+
+test("existing plugin metadata follows the root version and drift is detectable", async (t) => {
+  const fixture = await createFixture(t);
+  await mkdir(path.join(fixture, ".claude-plugin"));
+  await mkdir(path.join(fixture, ".codex-plugin"));
+  await writeFile(
+    path.join(fixture, ".claude-plugin", "plugin.json"),
+    `${JSON.stringify(
+      {
+        name: "orch4matt",
+        version: "0.1.0",
+        description: "Claude plugin metadata",
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  await writeFile(
+    path.join(fixture, ".codex-plugin", "plugin.json"),
+    `${JSON.stringify(
+      {
+        name: "orch4matt",
+        description: "Codex plugin metadata",
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  await writeChangeset(
+    fixture,
+    "metadata-sync",
+    "patch",
+    `
+类别：修复
+关联：#10
+
+同步现有的插件版本字段。
+`,
+  );
+
+  const prepare = runVersionScript("prepare.mjs", fixture);
+
+  assert.equal(prepare.status, 0, prepare.stderr);
+  const claudePlugin = JSON.parse(
+    await readFile(
+      path.join(fixture, ".claude-plugin", "plugin.json"),
+      "utf8",
+    ),
+  );
+  const codexPlugin = JSON.parse(
+    await readFile(path.join(fixture, ".codex-plugin", "plugin.json"), "utf8"),
+  );
+  assert.equal(claudePlugin.version, "0.1.1");
+  assert.equal(claudePlugin.description, "Claude plugin metadata");
+  assert.equal(codexPlugin.version, "0.1.1");
+  await assert.rejects(
+    access(path.join(fixture, ".codex-plugin", "marketplace.json")),
+  );
+
+  const verified = runVersionScript("verify.mjs", fixture);
+  assert.equal(verified.status, 0, verified.stderr);
+
+  const packageJson = JSON.parse(
+    await readFile(path.join(fixture, "package.json"), "utf8"),
+  );
+  packageJson.version = "0.1.2";
+  await writeFile(
+    path.join(fixture, "package.json"),
+    `${JSON.stringify(packageJson, null, 2)}\n`,
+  );
+
+  const drifted = runVersionScript("verify.mjs", fixture);
+  assert.notEqual(drifted.status, 0);
+  assert.match(drifted.stderr, /\.claude-plugin\/plugin\.json/);
+  assert.match(drifted.stderr, /\.codex-plugin\/plugin\.json/);
+  assert.match(drifted.stderr, /CHANGELOG\.md/);
+});
+
+test("the PR check requires a changeset or an explained skip exemption", async (t) => {
+  const fixture = await createFixture(t);
+
+  const missing = runVersionScript("check-pr.mjs", fixture);
+  assert.notEqual(missing.status, 0);
+  assert.match(missing.stderr, /Changeset/);
+  assert.match(missing.stderr, /skip-changeset/);
+  assert.match(missing.stderr, /skip-changeset: 原因/);
+
+  const unexplainedSkip = runVersionScript("check-pr.mjs", fixture, [], {
+    PR_BODY: "这是一次纯内部维护。",
+    PR_HEAD_REF: "chore/internal-cleanup",
+  });
+  assert.notEqual(unexplainedSkip.status, 0);
+  assert.match(unexplainedSkip.stderr, /未发现 Changeset/);
+
+  const skipWithoutReason = runVersionScript("check-pr.mjs", fixture, [], {
+    PR_BODY: "skip-changeset:",
+    PR_HEAD_REF: "chore/internal-cleanup",
+  });
+  assert.notEqual(skipWithoutReason.status, 0);
+  assert.match(skipWithoutReason.stderr, /缺少说明/);
+
+  const explainedSkip = runVersionScript("check-pr.mjs", fixture, [], {
+    PR_BODY: "skip-changeset: 仅调整内部脚本结构。",
+    PR_HEAD_REF: "chore/internal-cleanup",
+  });
+  assert.equal(explainedSkip.status, 0, explainedSkip.stderr);
+  assert.match(explainedSkip.stdout, /skip-changeset/);
+
+  const versionPullRequest = runVersionScript("check-pr.mjs", fixture, [], {
+    PR_BODY: "",
+    PR_AUTHOR: "github-actions[bot]",
+    PR_HEAD_REPO: "x3nony4/orch4matt",
+    PR_HEAD_REF: "changeset-release/main",
+    GITHUB_REPOSITORY: "x3nony4/orch4matt",
+  });
+  assert.equal(versionPullRequest.status, 0, versionPullRequest.stderr);
+  assert.match(versionPullRequest.stdout, /自动版本 PR/);
+
+  const spoofedVersionPullRequest = runVersionScript(
+    "check-pr.mjs",
+    fixture,
+    [],
+    {
+      PR_BODY: "",
+      PR_AUTHOR: "contributor",
+      PR_HEAD_REPO: "x3nony4/orch4matt",
+      PR_HEAD_REF: "changeset-release/main",
+      GITHUB_REPOSITORY: "x3nony4/orch4matt",
+    },
+  );
+  assert.notEqual(spoofedVersionPullRequest.status, 0);
+
+  await writeChangeset(
+    fixture,
+    "documented-change",
+    "patch",
+    `
+类别：修复
+关联：#10
+
+记录用户可感知的修复。
+`,
+  );
+  const withChangeset = runVersionScript("check-pr.mjs", fixture, [], {
+    PR_BODY: "Refs #10",
+    PR_HEAD_REF: "fix/10-release-check",
+  });
+  assert.equal(withChangeset.status, 0, withChangeset.stderr);
+  assert.match(withChangeset.stdout, /documented-change/);
+});
+
+test("repository wiring exposes separate entry points and a pinned read-only PR check", async () => {
+  const packageJson = JSON.parse(
+    await readFile(path.join(worktreeRoot, "package.json"), "utf8"),
+  );
+  assert.equal(packageJson.version, "0.1.0");
+  assert.equal(packageJson.private, true);
+  assert.equal(packageJson.scripts.changeset, "changeset");
+  assert.equal(
+    packageJson.scripts["version:prepare"],
+    "node scripts/versioning/prepare.mjs",
+  );
+
+  const changesetsConfig = JSON.parse(
+    await readFile(
+      path.join(worktreeRoot, ".changeset", "config.json"),
+      "utf8",
+    ),
+  );
+  assert.equal(changesetsConfig.privatePackages.version, true);
+  assert.equal(changesetsConfig.privatePackages.tag, false);
+
+  const workflow = await readFile(
+    path.join(worktreeRoot, ".github", "workflows", "changeset-check.yml"),
+    "utf8",
+  );
+  assert.match(workflow, /^  pull_request:/m);
+  assert.match(workflow, /^permissions:\n  contents: read$/m);
+  assert.match(workflow, /cancel-in-progress: true/);
+  assert.match(workflow, /persist-credentials: false/);
+  assert.match(
+    workflow,
+    /uses: actions\/checkout@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
+  );
+  assert.match(
+    workflow,
+    /uses: actions\/setup-node@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
+  );
+  assert.match(workflow, /node scripts\/versioning\/check-pr\.mjs/);
+});
+
+test("release documentation records the commands, metadata contract, and tradeoffs", async () => {
+  const guide = await readFile(
+    path.join(worktreeRoot, "docs", "agents", "release.md"),
+    "utf8",
+  );
+
+  for (const required of [
+    "pnpm changeset",
+    "类别：",
+    "迁移说明：",
+    "pnpm version:prepare",
+    "--approve-1-0",
+    "pnpm version:verify",
+    "pnpm version:rehearse",
+    "skip-changeset",
+    "skip-changeset: <reason>",
+    "changeset-release/",
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+  ]) {
+    assert.ok(guide.includes(required), `missing release guide term: ${required}`);
+  }
+
+  const adr = await readFile(
+    path.join(
+      worktreeRoot,
+      "docs",
+      "adr",
+      "0004-version-and-release.md",
+    ),
+    "utf8",
+  );
+  assert.match(adr, /^# ADR 0004:/);
+  for (const heading of [
+    "## Context",
+    "## Decision",
+    "## Alternatives",
+    "## Consequences",
+  ]) {
+    assert.match(adr, new RegExp(`^${heading}$`, "m"));
+  }
+  for (const term of ["@changesets/cli", "package.json", "CHANGELOG.md"]) {
+    assert.ok(adr.includes(term), `missing ADR term: ${term}`);
+  }
+});

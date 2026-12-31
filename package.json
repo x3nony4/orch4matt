@@ -6,9 +6,20 @@
   "keywords": [],
   "author": "",
   "license": "MIT",
+  "devDependencies": {
+    "@changesets/cli": "3.2.0",
+    "@changesets/read": "1.1.0"
+  },
   "engines": {
     "node": "26.15.1"
   },
   "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "changeset": "changeset",
+    "changeset:check": "node scripts/versioning/check-pr.mjs",
+    "version:prepare": "node scripts/versioning/prepare.mjs",
+    "version:rehearse": "node --test scripts/versioning/rehearse.test.mjs",
+    "version:verify": "node scripts/versioning/verify.mjs"
+  },
   "type": "module"
 }
