@@ -872,6 +872,11 @@ test("release PR operations guide records behavior, activation, approval, and re
     "can_approve_pull_request_reviews",
     "GITHUB_TOKEN",
     "pull_request_target",
+    "pull request merge commit",
+    "merge commit parents",
+    "PR tree",
+    "lifecycle scripts disabled",
+    "full-SHA",
     "Approve and run workflows",
     "Re-run all jobs",
     "Close pull request",
@@ -884,6 +889,7 @@ test("release PR operations guide records behavior, activation, approval, and re
       `missing operations guide term: ${required}`,
     );
   }
+  assert.doesNotMatch(normalizedGuide, /trusted base revision/);
 });
 
 test("offline release PR rehearsal keeps one PR across empty, first, additional, and repeated triggers", async (t) => {
@@ -1232,40 +1238,90 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
   assert.doesNotMatch(workflow, /^\s+[a-z-]+:\s+write$/m);
   assert.doesNotMatch(workflow, /\bsecrets\./);
   assert.match(workflow, /cancel-in-progress: true/);
-  assert.match(workflow, /persist-credentials: false/);
+
+  const checkoutInputs = workflow.match(
+    /- name: [^\n]+\n        uses: actions\/checkout@[^\n]+\n        with:\n((?:          [^\n]+\n)+)/,
+  )?.[1];
+  assert.ok(checkoutInputs, "actions/checkout inputs were not found");
+  assert.match(checkoutInputs, /^          fetch-depth: 0$/m);
+  assert.match(checkoutInputs, /^          persist-credentials: false$/m);
+  assert.doesNotMatch(checkoutInputs, /^          ref:/m);
+  assert.doesNotMatch(
+    workflow,
+    /github\.event\.pull_request\.base\.sha|refs\/pull\/\$\{PR_NUMBER\}\/head/,
+  );
+
+  const actionUses = [...workflow.matchAll(/^\s+uses: (\S+)(.*)$/gm)];
+  assert.equal(actionUses.length, 3);
+  for (const [, reference, comment] of actionUses) {
+    assert.match(reference, /@[0-9a-f]{40}$/);
+    assert.match(comment.trim(), /^# v\d+\.\d+\.\d+$/);
+  }
+  assert.ok(
+    actionUses.some(([, reference]) =>
+      reference.startsWith(
+        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+      ),
+    ),
+  );
+  assert.ok(
+    actionUses.some(([, reference]) =>
+      reference.startsWith(
+        "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
+      ),
+    ),
+  );
+  assert.ok(
+    actionUses.some(([, reference]) =>
+      reference.startsWith(
+        "pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115",
+      ),
+    ),
+  );
+
   assert.match(
     workflow,
-    /uses: actions\/checkout@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
+    /WORKTREE_ROOT: \$\{\{ runner\.temp \}\}\/changeset-check/,
+  );
+  assert.match(workflow, /git rev-parse --verify HEAD\^1/);
+  assert.match(workflow, /git rev-parse --verify HEAD\^2/);
+  assert.match(workflow, /git merge-base "\$\{base_parent\}" "\$\{pr_head\}"/);
+  assert.match(
+    workflow,
+    /git worktree add --detach "\$\{WORKTREE_ROOT\}\/pr" "\$\{pr_head\}"/,
   );
   assert.match(
     workflow,
-    /uses: actions\/setup-node@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
+    /git worktree add --detach "\$\{WORKTREE_ROOT\}\/merge-base" "\$\{merge_base\}"/,
+  );
+
+  const installCommands = [...workflow.matchAll(/pnpm install[^\n]*/g)];
+  assert.equal(installCommands.length, 1);
+  assert.match(installCommands[0][0], /--frozen-lockfile/);
+  assert.match(installCommands[0][0], /--ignore-scripts/);
+  assert.equal(
+    workflow.match(
+      /working-directory: \$\{\{ runner\.temp \}\}\/changeset-check\/pr/g,
+    )?.length,
+    2,
+  );
+  assert.match(workflow, /run: node scripts\/versioning\/check-pr\.mjs/);
+  assert.match(
+    workflow,
+    /PR_ROOT: \$\{\{ runner\.temp \}\}\/changeset-check\/pr/,
   );
   assert.match(
     workflow,
-    /uses: pnpm\/action-setup@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
+    /PR_MERGE_BASE_ROOT: \$\{\{ runner\.temp \}\}\/changeset-check\/merge-base/,
   );
-  assert.match(
+  assert.doesNotMatch(
     workflow,
-    /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/,
-  );
-  assert.match(workflow, /fetch-depth: 0/);
-  assert.match(workflow, /refs\/pull\/\$\{PR_NUMBER\}\/head/);
-  assert.match(workflow, /git merge-base HEAD/);
-  assert.match(workflow, /git worktree add --detach \.\.\/pr/);
-  assert.match(workflow, /git worktree add --detach \.\.\/merge-base/);
-  assert.match(workflow, /node base\/scripts\/versioning\/check-pr\.mjs/);
-  assert.match(workflow, /working-directory: base/);
-  assert.match(workflow, /pnpm install --frozen-lockfile --ignore-scripts/);
-  assert.match(workflow, /PR_ROOT: \$\{\{ github\.workspace \}\}\/pr/);
-  assert.match(
-    workflow,
-    /PR_MERGE_BASE_ROOT: \$\{\{ github\.workspace \}\}\/merge-base/,
+    /node base\/scripts\/versioning\/check-pr\.mjs/,
   );
   assert.equal(workflow.match(/uses: actions\/checkout@/g)?.length, 1);
 });
 
-test("Changeset Check uses the exact repository Node pin without reading the trusted base tree", async () => {
+test("Changeset Check uses the exact repository Node pin", async () => {
   const nodePin = (
     await readFile(path.join(worktreeRoot, ".nvmrc"), "utf8")
   ).trim();
@@ -1277,7 +1333,7 @@ test("Changeset Check uses the exact repository Node pin without reading the tru
     "utf8",
   );
   const setupNodeInputs = workflow.match(
-    /- uses: actions\/setup-node@[^\n]+\n        with:\n((?:          [^\n]+\n)+)/,
+    /- name: Set up Node\.js\n        uses: actions\/setup-node@[^\n]+\n        with:\n((?:          [^\n]+\n)+)/,
   )?.[1];
 
   assert.match(nodePin, /^\d+\.\d+\.\d+$/);
@@ -1358,6 +1414,11 @@ test("release documentation records the commands, metadata contract, and tradeof
     "skip-changeset: <reason>",
     "merge-base",
     "pull_request",
+    "pull request merge commit",
+    "full history",
+    "parents",
+    "detached worktrees",
+    "--ignore-scripts",
     "changeset-release/",
     ".claude-plugin/plugin.json",
     ".codex-plugin/plugin.json",
@@ -1386,4 +1447,12 @@ test("release documentation records the commands, metadata contract, and tradeof
   }
   assert.doesNotMatch(guide, /pull_request_target/);
   assert.doesNotMatch(adr, /pull_request_target/);
+  assert.doesNotMatch(
+    guide,
+    /trusted base (?:lockfile|revision|SHA)|base revision's checker/,
+  );
+  assert.doesNotMatch(
+    adr,
+    /trusted base (?:lockfile|revision|SHA)|base revision's checker/,
+  );
 });

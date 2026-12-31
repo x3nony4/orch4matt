@@ -44,21 +44,25 @@ layer.
    fields are left untouched. `version:verify` detects root/changelog drift,
    requires a changelog after the initial `0.1.0`, and checks existing version
    fields.
-6. **Keep the pull request check trusted and read-only.** The `pull_request`
-   workflow runs for `opened`, `synchronize`, `reopened`, and `edited` with
-   only `contents: read`, no secrets, canceled stale runs, and unpersisted
-   checkout credentials. The job explicitly checks out the trusted base SHA,
-   installs only its lockfile dependencies without lifecycle scripts, runs its
-   checker, computes the merge-base from full history, and treats the pull
-   request and merge-base trees strictly as data. Node.js setup uses the exact
-   repository pin directly because older trusted base revisions may not
-   contain `.nvmrc`. It accepts only valid changeset records added or modified
-   since that merge-base; records inherited from it do not pass later pull
-   requests. Internal maintenance can add `skip-changeset: <reason>` to the
-   pull request body. Automated `github-actions[bot]` pull requests from
-   `changeset-release/` branches in this repository are exempt because their
-   records were already consumed. The check never writes files, so it cannot
-   recursively create changesets or commits.
+6. **Keep the pull request check isolated, read-only, and observable.** The
+   `pull_request` workflow runs for `opened`, `synchronize`, `reopened`, and
+   `edited` with only `contents: read`, no secrets, canceled stale runs,
+   unpersisted checkout credentials, and full-SHA-pinned Actions. It checks out
+   the pull request merge commit with full history so workflow and checker
+   changes can be observed before merge. The job derives the merge commit's
+   base and PR parents, computes their merge-base, and creates detached
+   worktrees for the PR and merge-base trees. It installs frozen dependencies
+   from the PR tree with lifecycle scripts disabled, then runs that tree's
+   checker against both roots. This executes untrusted pull request code only
+   inside the read-only, secret-free job. Node.js setup uses the exact
+   repository pin directly. The check accepts only valid changeset records
+   added or modified since that merge-base; records inherited from it do not
+   pass later pull requests. Internal maintenance can add
+   `skip-changeset: <reason>` to the pull request body. Automated
+   `github-actions[bot]` pull requests from `changeset-release/` branches in
+   this repository are exempt because their records were already consumed. The
+   check never writes files, so it cannot recursively create changesets or
+   commits.
 7. **Keep official release authority separate.** Version preparation ends
    with reviewed files. Tag creation, GitHub Releases, npm publication, and
    official release workflows remain separately authorized maintainer actions.
