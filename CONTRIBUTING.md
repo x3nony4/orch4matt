@@ -41,6 +41,12 @@ Examples:
 - `fix/123-timeout`
 - `chore/refresh-links`
 
+## Dependency maintenance
+
+Dependabot update policy, Node.js and pnpm review steps, Action pinning,
+activation checks, and rollback guidance are documented in
+[Dependency maintenance](docs/dependency-maintenance.md).
+
 ## Issues and feedback
 
 The issue chooser offers **Bug report**, **Feature request**, and **Skill
