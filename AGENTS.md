@@ -41,6 +41,8 @@ Use these guides on demand:
   seams, walkthroughs, and check reporting.
 - [Release and changesets](docs/agents/release.md): user impact, changeset
   decisions, and release authority.
+- [Dependency maintenance](docs/dependency-maintenance.md): Dependabot updates,
+  toolchain review and rollback, and Action pinning.
 - [Task workflow](docs/agents/task-workflow.md): task start, authorization
   boundaries, parallel coordination, and cross-session records.
 - [Completion](docs/agents/completion.md): completion criteria, report states,

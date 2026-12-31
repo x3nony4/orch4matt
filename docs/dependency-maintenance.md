@@ -50,7 +50,8 @@ For each update:
    lockfile or tool versions change.
 5. Follow the [release and changesets policy](agents/release.md) when an
    update changes installation, compatibility, or other public configuration.
-   Record the concrete `skip-changeset` reason for internal-only maintenance.
+   Internal-only tooling updates have no user-visible effect and do not need a
+   changeset.
 
 ## Node.js and pnpm review
 
@@ -81,9 +82,9 @@ complete tool update through a new pull request. Restore `.nvmrc`,
 not hand-edit the lockfile or combine the rollback with unrelated changes.
 
 Run a frozen install and the applicable checks on the rollback. For a
-security-motivated rollback, use the private process in [SECURITY.md](../SECURITY.md)
-and prefer a patched compatible release over reintroducing a known
-vulnerability.
+security-motivated rollback, coordinate privately through the reporting
+channel in [SECURITY.md](../SECURITY.md) and prefer a patched compatible
+release over reintroducing a known vulnerability.
 
 ## Dependabot activation and verification
 
@@ -119,15 +120,12 @@ Actions, its alerts, and the first version-update and security-update pull
 requests. Do not create a security issue or vulnerability to test the
 automation.
 
-## Recorded state
+## Activation state
 
-The following state was verified on 2026-12-31 UTC while preparing this
-configuration. Update this record after authorized activation and after the
+The current repository state was read from GitHub on 2026-12-31 UTC. Review
+and update this operational record after authorized activation and after the
 configuration reaches the default branch.
 
-- **Dependabot configuration:** Pass on the task branch. The committed
-  `.github/dependabot.yml` passed the public Dependabot configuration schema
-  and the weekly, grouping, and PR-limit checks.
 - **Dependabot alerts:** Disabled; activation awaits explicit authorization.
   The GitHub API returned HTTP 404: `Vulnerability alerts are disabled.`
 - **Dependabot security updates:** Disabled; activation awaits explicit
