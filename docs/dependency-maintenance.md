@@ -126,17 +126,19 @@ The current repository state was read from GitHub on 2026-12-31 UTC. Review
 and update this operational record when repository settings or default-branch
 configuration change.
 
-- **Configuration recognition:** The committed `.github/dependabot.yml`
-  matched the public Dependabot configuration schema on 2026-12-31 UTC.
-  GitHub recognizes it only after it reaches the default branch.
+- **Configuration validation:** Pass on this branch. The committed
+  `.github/dependabot.yml` matches the public Dependabot configuration schema.
+  GitHub-side recognition has not been observed because the file is absent
+  from `main`; recheck Dependabot after the default-branch merge.
 - **Dependabot alerts:** Enabled. The GitHub API returned HTTP 204 on readback,
   with zero open alerts at the time of the check.
 - **Dependabot security updates:** Enabled. Readback returned
   `{"enabled":true,"paused":false}`.
 - **Auto-merge:** Disabled as required. Repository metadata reported
   `allow_auto_merge: false`.
-- **Scheduled version updates:** Pending post-merge verification. The
-  configuration is not on the default branch.
-- **Security-update pull requests:** Enabled and ready, with no open alerts or
-  Dependabot pull request observed at the time of the check. Continual
-  observation remains pending.
+- **Scheduled version updates:** Pending post-default-branch verification.
+  `.github/dependabot.yml` is absent from `main`.
+- **Security-update pull requests:** The setting is enabled and unpaused; no
+  open alerts or Dependabot pull requests were observed at the time of the
+  check. The first real security-update pull request remains a
+  post-default-branch recheck; do not synthesize one.
