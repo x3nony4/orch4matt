@@ -123,20 +123,20 @@ automation.
 ## Activation state
 
 The current repository state was read from GitHub on 2026-12-31 UTC. Review
-and update this operational record after authorized activation and after the
-configuration reaches the default branch.
+and update this operational record when repository settings or default-branch
+configuration change.
 
 - **Configuration recognition:** The committed `.github/dependabot.yml`
   matched the public Dependabot configuration schema on 2026-12-31 UTC.
   GitHub recognizes it only after it reaches the default branch.
-- **Dependabot alerts:** Disabled; activation awaits explicit authorization.
-  The GitHub API returned HTTP 404: `Vulnerability alerts are disabled.`
-- **Dependabot security updates:** Disabled; activation awaits explicit
-  authorization. The GitHub API returned `{"enabled":false,"paused":false}`.
+- **Dependabot alerts:** Enabled. The GitHub API returned HTTP 204 on readback,
+  with zero open alerts at the time of the check.
+- **Dependabot security updates:** Enabled. Readback returned
+  `{"enabled":true,"paused":false}`.
 - **Auto-merge:** Disabled as required. Repository metadata reported
   `allow_auto_merge: false`.
 - **Scheduled version updates:** Pending post-merge verification. The
   configuration is not on the default branch.
-- **Security-update pull requests:** Pending authorized activation and
-  post-merge verification. Alerts and automatic security updates are disabled,
-  and the configuration is not on the default branch.
+- **Security-update pull requests:** Enabled and ready, with no open alerts or
+  Dependabot pull request observed at the time of the check. Continual
+  observation remains pending.
