@@ -50,14 +50,15 @@ layer.
    checkout credentials. The job explicitly checks out the trusted base SHA,
    installs only its lockfile dependencies without lifecycle scripts, runs its
    checker, computes the merge-base from full history, and treats the pull
-   request and merge-base trees strictly as data. It accepts only valid
-   changeset records added or modified since that merge-base; records
-   inherited from it do not pass later pull requests. Internal maintenance can
-   add `skip-changeset: <reason>` to the pull request body. Automated
-   `github-actions[bot]` pull requests from `changeset-release/` branches in
-   this repository are exempt because their records were already consumed.
-   The check never writes files, so it cannot recursively create changesets or
-   commits.
+   request and merge-base trees strictly as data. Node.js setup uses the exact
+   repository pin directly because older trusted base revisions may not
+   contain `.nvmrc`. It accepts only valid changeset records added or modified
+   since that merge-base; records inherited from it do not pass later pull
+   requests. Internal maintenance can add `skip-changeset: <reason>` to the
+   pull request body. Automated `github-actions[bot]` pull requests from
+   `changeset-release/` branches in this repository are exempt because their
+   records were already consumed. The check never writes files, so it cannot
+   recursively create changesets or commits.
 7. **Keep official release authority separate.** Version preparation ends
    with reviewed files. Tag creation, GitHub Releases, npm publication, and
    official release workflows remain separately authorized maintainer actions.

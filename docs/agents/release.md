@@ -76,8 +76,10 @@ The read-only `Changeset Check` workflow runs on `pull_request` for `opened`,
 secrets, cancels superseded runs, and disables persisted checkout credentials.
 The job explicitly checks out the pull request base SHA, installs dependencies
 only from that trusted base lockfile with lifecycle scripts disabled, and runs
-the base revision's checker. It fetches the pull request head and merge-base
-trees as data; the checker never executes files from the pull request.
+the base revision's checker. Node.js setup uses the exact repository pin
+directly, so an older trusted base revision does not need to contain `.nvmrc`.
+It fetches the pull request head and merge-base trees as data; the checker
+never executes files from the pull request.
 
 The check compares the merge-base and pull request trees and requires either a
 structurally valid `.changeset/*.md` record added or modified since the pull

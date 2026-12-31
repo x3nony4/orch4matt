@@ -1245,7 +1245,6 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
     workflow,
     /uses: pnpm\/action-setup@[0-9a-f]{40} # v\d+\.\d+\.\d+/,
   );
-  assert.match(workflow, /node-version-file: base\/\.nvmrc/);
   assert.match(
     workflow,
     /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/,
@@ -1264,6 +1263,34 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
     /PR_MERGE_BASE_ROOT: \$\{\{ github\.workspace \}\}\/merge-base/,
   );
   assert.equal(workflow.match(/uses: actions\/checkout@/g)?.length, 1);
+});
+
+test("Changeset Check uses the exact repository Node pin without reading the trusted base tree", async () => {
+  const nodePin = (
+    await readFile(path.join(worktreeRoot, ".nvmrc"), "utf8")
+  ).trim();
+  const packageJson = JSON.parse(
+    await readFile(path.join(worktreeRoot, "package.json"), "utf8"),
+  );
+  const workflow = await readFile(
+    path.join(worktreeRoot, ".github", "workflows", "changeset-check.yml"),
+    "utf8",
+  );
+  const setupNodeInputs = workflow.match(
+    /- uses: actions\/setup-node@[^\n]+\n        with:\n((?:          [^\n]+\n)+)/,
+  )?.[1];
+
+  assert.match(nodePin, /^\d+\.\d+\.\d+$/);
+  assert.equal(packageJson.engines?.node, nodePin);
+  assert.ok(setupNodeInputs, "actions/setup-node inputs were not found");
+  assert.doesNotMatch(setupNodeInputs, /node-version-file:/);
+  assert.match(
+    setupNodeInputs,
+    new RegExp(
+      `^          node-version: ${nodePin.replaceAll(".", "\\.")}$`,
+      "m",
+    ),
+  );
 });
 
 test("repository merge policy records merge settings, observed checks, and rechecks", async () => {
