@@ -58,13 +58,15 @@ stop and ask before switching, stashing, or moving changes.
 
 - Pull request titles follow the same Conventional Commit rules because
   Squash Merge uses the title as the commit title on `main`.
-- The read-only `PR Title` workflow runs on `pull_request_target` for
-  `opened`, `synchronize`, and `edited`. It checks out the trusted base,
-  contains only `contents: read`, uses no secrets, and pins Actions to full
-  commit SHAs.
+- The read-only `PR Title` workflow runs on `pull_request` for `opened`,
+  `synchronize`, and `edited`. It checks out the pull request merge commit so
+  workflow and checker changes run before merge, contains only `contents: read`,
+  uses no secrets, disables persisted checkout credentials, installs locked
+  dependencies with lifecycle scripts disabled, and pins Actions to full commit
+  SHAs.
 - Treat the title as untrusted data. The workflow passes it through `PR_TITLE`
-  to `pnpm pr-title:check`; do not interpolate it into a shell command or run
-  pull request-controlled code.
+  to `pnpm pr-title:check` and never interpolates it into a shell command. Do
+  not grant pull request-controlled code write permissions or secrets.
 
 ## Integration
 

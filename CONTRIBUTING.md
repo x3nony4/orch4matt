@@ -133,11 +133,13 @@ to an Issue, or explain why the lightweight-edit exception applies.
 
 The PR title must follow the same Conventional Commit rules as a commit
 header, because Squash Merge uses it verbatim on `main`. The read-only
-`PR Title` workflow runs on `pull_request_target` for `opened`, `synchronize`,
-and `edited`. It checks out the trusted base commit, contains only
-`contents: read`, uses no repository secrets, and passes the untrusted title
-through `PR_TITLE` to `pnpm pr-title:check` rather than interpolating it into
-a shell command. Actions are pinned to full commit SHAs.
+`PR Title` workflow runs on `pull_request` for `opened`, `synchronize`, and
+`edited`. It checks out the pull request merge commit so workflow and checker
+changes run before merge, contains only `contents: read`, uses no repository
+secrets, disables persisted checkout credentials, installs locked dependencies
+with lifecycle scripts disabled, and passes the untrusted title through
+`PR_TITLE` to `pnpm pr-title:check` rather than interpolating it into a shell
+command. Actions are pinned to full commit SHAs.
 
 Check a title locally with:
 

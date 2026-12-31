@@ -498,14 +498,15 @@ test("PR title validation rejects invalid titles and treats shell-like text as d
   );
 });
 
-test("the PR title workflow is read-only, base-trusted, secret-free, and SHA-pinned", async () => {
+test("the PR title workflow runs on pull_request read-only, secret-free, and SHA-pinned", async () => {
   const workflow = await readFile(
     path.join(worktreeRoot, ".github", "workflows", "pr-title.yml"),
     "utf8",
   );
 
   assert.match(workflow, /^name: PR Title$/m);
-  assert.match(workflow, /^  pull_request_target:$/m);
+  assert.match(workflow, /^  pull_request:$/m);
+  assert.doesNotMatch(workflow, /pull_request_target/);
   for (const eventType of ["opened", "synchronize", "edited"]) {
     assert.match(workflow, new RegExp(`^      - ${eventType}$`, "m"));
   }
@@ -515,10 +516,7 @@ test("the PR title workflow is read-only, base-trusted, secret-free, and SHA-pin
   assert.match(workflow, /cancel-in-progress: true/);
   assert.match(workflow, /timeout-minutes: \d+/);
   assert.match(workflow, /persist-credentials: false/);
-  assert.match(
-    workflow,
-    /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/,
-  );
+  assert.doesNotMatch(workflow, /^\s+ref:\s/m);
   assert.match(workflow, /pnpm install --frozen-lockfile --ignore-scripts/);
   assert.match(
     workflow,
@@ -652,11 +650,12 @@ test("the Git workflow ADR and contributor guides document policy and reproducti
     "Commitlint",
     "pre-push",
     "signing",
-    "pull_request_target",
+    "pull_request",
     "opened",
     "synchronize",
     "edited",
     "untrusted",
+    "contents: read",
     "Squash Merge",
     "trade",
     "pnpm git:rehearse",
@@ -666,6 +665,7 @@ test("the Git workflow ADR and contributor guides document policy and reproducti
       `ADR: ${required}`,
     );
   }
+  assert.doesNotMatch(adr, /pull_request_target/);
 
   for (const required of [
     "short-lived",
@@ -680,7 +680,8 @@ test("the Git workflow ADR and contributor guides document policy and reproducti
     "Commitlint",
     "pre-push",
     "PR title",
-    "pull_request_target",
+    "pull_request",
+    "contents: read",
     "Squash Merge",
     "trade",
     "pnpm git:rehearse",
@@ -693,10 +694,13 @@ test("the Git workflow ADR and contributor guides document policy and reproducti
       `CONTRIBUTING: ${required}`,
     );
   }
+  assert.doesNotMatch(contributing, /pull_request_target/);
 
   assert.match(agentGuide, /0003-git-workflow\.md/);
   assert.match(agentGuide, /lint-staged/);
   assert.match(agentGuide, /Commitlint/);
+  assert.match(agentGuide, /\bpull_request\b/);
+  assert.doesNotMatch(agentGuide, /pull_request_target/);
   assert.match(agentGuide, /Squash Merge/);
   assert.match(readmeEnglish, /commit hooks/i);
   assert.doesNotMatch(
