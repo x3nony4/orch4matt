@@ -16,19 +16,20 @@ from `x3nony4/orch4matt`, confirm it with the user before filing.
 
 ## Claim before implementation
 
-GitHub Assignee is the ticket ownership record. Before creating a task branch
-or editing implementation files:
+GitHub Assignee is the ticket ownership record. When an Issue tracks the work,
+before creating a task branch or editing implementation files:
 
 1. Read the ticket's state and assignees, then apply the blocker checks under
    **Related issues** below:
 
    ```bash
-   gh issue view <n> --json number,state,assignees
+   gh issue view <n> --json number,state,assignees,body
    ```
 
    Start only when the ticket is open, all blockers are closed, and it is
-   unassigned or assigned to your authenticated GitHub account. Do not replace
-   another assignee; coordinate a handoff first.
+   unassigned or assigned to your authenticated GitHub account. Inspect the
+   body as well as native dependencies for fallback `Blocked by` links. Do not
+   replace another assignee; coordinate a handoff first.
 2. If the ticket is unassigned, claim it:
 
    ```bash

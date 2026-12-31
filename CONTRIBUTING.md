@@ -9,9 +9,9 @@ reconstructing your intent.
 `main` is the only long-lived branch. Make each change on a short-lived branch
 and merge it back through a pull request:
 
-1. Choose the Issue that tracks the work. Before implementing it, confirm that
-   it is open, unblocked, and unassigned or already assigned to you. For new
-   work, first open the Issue and wait for a maintainer to assign it to you.
+1. Choose the Issue that tracks the work, opening one if needed. Before
+   implementing it, confirm that it is open, unblocked, and unassigned or
+   already assigned to you.
 2. Claim the Issue by assigning it to yourself through GitHub Assignee, then
    reread it to confirm the assignment. If you cannot self-assign, ask a
    maintainer to assign it before you start. Do not start or replace another

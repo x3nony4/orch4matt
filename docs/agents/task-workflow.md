@@ -16,10 +16,10 @@ Before changing files:
    conventions or placeholder ADRs.
 4. Inspect related Issues, PRs, commits, and existing documentation for prior
    decisions and concurrent ownership.
-5. Before implementation, confirm the ticket is open, unblocked, and unassigned
-   or already assigned to you. Claim it through GitHub Assignee and reread it
-   to confirm your ownership. Do not implement a ticket assigned to another
-   worker; coordinate a handoff instead.
+5. If an Issue tracks the work, confirm it is open, unblocked, and unassigned
+   or already assigned to you before implementation. Claim it through GitHub
+   Assignee and reread it to confirm your ownership. Do not implement a ticket
+   assigned to another worker; coordinate a handoff instead.
 6. Classify the work under [authorization boundaries](#authorization-boundaries).
    If a needed side effect is not authorized, stop before it.
 7. Choose the observable behavior, documents, links, or walkthroughs that will
