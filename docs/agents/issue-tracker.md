@@ -16,9 +16,10 @@ from `x3nony4/orch4matt`, confirm it with the user before filing.
 
 ## Closing issues
 
-Editing an Issue body, publishing a resolution comment, and closing an Issue
-are Issue writes that each require task authorization. They are not included
-in a general request to implement the ticket. Use the four states in the
+Editing an Issue body, creating a follow-up Issue, publishing a resolution
+comment, and closing an Issue are Issue writes that each require task
+authorization. They are not included in a general request to implement the
+ticket. Use the four states in the
 [completion guide](completion.md#report-states) for every acceptance item and
 verification result.
 
@@ -32,16 +33,18 @@ Before closing an Issue:
    this state for unfinished work.
 3. Keep an item with a **Fail** or **Not run** result unchecked. Keep the Issue
    open unless the unfinished work is split into a follow-up Issue and linked
-   from the resolution evidence.
+   from the resolution evidence. Creating that follow-up is a separate
+   authorized Issue write; without an authorized follow-up link, keep the
+   original Issue open.
 4. After Issue-comment write authorization is granted, publish a separate
    resolution comment that lists **Pass**, **Fail**, **Not run**, and
-   **Not applicable** results. Include concrete evidence for every state, even
-   when a section says `None`, and identify any follow-up Issue. Comment
-   separately from closing, as required above.
+   **Not applicable** results. Include concrete evidence for every nonempty
+   state, write `None` when a state has no items, and identify any follow-up
+   Issue. Comment separately from closing, as required above.
 5. Read the Issue back after the checkbox and comment writes. Confirm that
    every item that should be checked is checked, every Not applicable item has
-   its reason, and no Fail or Not run item lacks a completed follow-up. If any
-   check fails, keep the Issue open and correct the record.
+   its reason, and no Fail or Not run item lacks a linked follow-up Issue. If
+   any check fails, keep the Issue open and correct the record.
 6. Close the Issue only after the readback succeeds and closing is authorized.
 
 Use this resolution-comment shape:
@@ -65,10 +68,11 @@ edit checkbox state, publish a comment, or close anything.
    acceptance items: local checks pass, an environment-specific smoke test
    cannot run here, release notes are unnecessary for an internal tooling
    change, and no item failed.
-2. Arrange the unfinished work before closing. The smoke test is split into a
-   linked follow-up Issue; otherwise this step fails and the original Issue
-   stays open. Recheck the remaining evidence and confirm that no acceptance
-   item has a **Fail** result.
+2. Arrange the unfinished work before closing. After follow-up Issue creation
+   is authorized, the smoke test is split into a linked follow-up Issue;
+   otherwise this step fails and the original Issue stays open. Recheck the
+   remaining evidence and confirm that no acceptance item has a **Fail**
+   result.
 3. After Issue-body write authorization is granted, check only the verified
    **Pass** item. Leave the other boxes unchecked and append
    `Not run: unavailable environment; follow-up #<n>.` and
