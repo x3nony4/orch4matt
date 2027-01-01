@@ -43,7 +43,9 @@
     "version:prepare": "node scripts/versioning/prepare.mjs",
     "version:rehearse": "node --test scripts/versioning/rehearse.test.mjs",
     "version:verify": "node scripts/versioning/verify.mjs",
-    "workflows:rehearse": "node --test scripts/workflows/rehearse.test.mjs"
+    "workflows:rehearse": "node --test scripts/workflows/rehearse.test.mjs",
+    "worktree": "node scripts/worktree/cli.mjs",
+    "worktree:rehearse": "node --test scripts/worktree/rehearse.test.mjs"
   },
   "type": "module"
 }

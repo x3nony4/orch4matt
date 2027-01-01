@@ -17,6 +17,10 @@ The rationale and tradeoffs are recorded in
   hyphenated description.
 - Use a separate worktree for concurrent tasks so each writer has an isolated
   checkout and index.
+- Use the [worktree lifecycle](../worktree-lifecycle.md) and its single
+  `pnpm worktree -- ...` entry point for managed parallel worktrees and shared
+  Integration Checkout mutations. Do not edit lease metadata or move
+  outside-root worktrees manually.
 
 If the checkout is on the wrong branch or existing changes prevent safe work,
 stop and ask before switching, stashing, or moving changes.
