@@ -3,13 +3,11 @@ import { createHash, randomUUID } from "node:crypto";
 import {
   lstat,
   mkdir,
-  readFile,
   readdir,
   realpath,
   rm,
   rmdir,
   unlink,
-  writeFile,
 } from "node:fs/promises";
 import { hostname, userInfo } from "node:os";
 import path from "node:path";
@@ -28,8 +26,8 @@ function run(command, args, cwd, options = {}) {
     env: {
       ...process.env,
       GIT_TERMINAL_PROMPT: "0",
-      ...options.env,
     },
+    input: options.input,
     maxBuffer: 10 * 1024 * 1024,
     windowsHide: true,
   });
@@ -144,14 +142,6 @@ function parseWorktrees(output) {
 async function inspectRepository(cwd) {
   const topLevelResult = git(cwd, ["rev-parse", "--show-toplevel"]);
   const repositoryRoot = await canonicalPath(topLevelResult.stdout.trim());
-  const commonDirectoryResult = git(cwd, [
-    "rev-parse",
-    "--path-format=absolute",
-    "--git-common-dir",
-  ]);
-  const commonDirectory = await canonicalPath(
-    commonDirectoryResult.stdout.trim(),
-  );
   const worktreeResult = git(cwd, ["worktree", "list", "--porcelain"]);
   const registered = parseWorktrees(worktreeResult.stdout);
 
@@ -164,7 +154,6 @@ async function inspectRepository(cwd) {
   const integrationPath = path.join(managedRoot, INTEGRATION_NAME);
 
   return {
-    commonDirectory,
     integrationPath,
     managedRoot,
     mainWorktree,
@@ -267,45 +256,54 @@ function leaseKey(targetPath) {
   return createHash("sha256").update(normalized).digest("hex");
 }
 
-function leaseDirectory(context, targetPath = context.integrationPath) {
-  return path.join(
-    context.commonDirectory,
-    "orch4matt",
-    "worktree-leases",
-    leaseKey(targetPath),
-  );
+function leaseRefName(targetPath) {
+  return `refs/orch4matt/worktree-leases/${leaseKey(targetPath)}`;
 }
 
 async function readLeaseRecord(context, targetPath = context.integrationPath) {
-  const directory = leaseDirectory(context, targetPath);
-  try {
-    const metadata = await lstat(directory);
-    if (!metadata.isDirectory() || metadata.isSymbolicLink()) {
-      throw new CliError(
-        `Integration Writer Lease metadata is not a directory: "${directory}".`,
-      );
-    }
-  } catch (error) {
-    if (error.code === "ENOENT") {
-      return null;
-    }
-    throw error;
+  const ref = leaseRefName(targetPath);
+  const objectResult = git(
+    context.mainWorktree,
+    ["rev-parse", "--verify", "--quiet", ref],
+    { allowFailure: true },
+  );
+  if (objectResult.status !== 0) {
+    return null;
+  }
+
+  const objectId = objectResult.stdout.trim();
+  const contentResult = git(
+    context.mainWorktree,
+    ["cat-file", "blob", objectId],
+    { allowFailure: true },
+  );
+  if (contentResult.status !== 0) {
+    return {
+      objectId,
+      owner: "(unknown)",
+      ref,
+      repositoryRoot: context.mainWorktree,
+    };
   }
 
   try {
-    const parsed = JSON.parse(
-      await readFile(path.join(directory, "owner.json"), "utf8"),
-    );
+    const parsed = JSON.parse(contentResult.stdout);
     return {
-      directory,
+      objectId,
       owner:
         typeof parsed.owner === "string" && parsed.owner.trim() !== ""
           ? parsed.owner
           : "(unknown)",
-      token: typeof parsed.token === "string" ? parsed.token : "",
+      ref,
+      repositoryRoot: context.mainWorktree,
     };
   } catch {
-    return { directory, owner: "(unknown)", token: "" };
+    return {
+      objectId,
+      owner: "(unknown)",
+      ref,
+      repositoryRoot: context.mainWorktree,
+    };
   }
 }
 
@@ -315,52 +313,54 @@ async function readLeaseOwner(context, targetPath = context.integrationPath) {
 }
 
 async function acquireLease(context, owner) {
-  const directory = leaseDirectory(context);
-  await mkdir(path.dirname(directory), { recursive: true });
-
-  try {
-    await mkdir(directory);
-  } catch (error) {
-    if (error.code === "EEXIST") {
-      const holder = (await readLeaseOwner(context)) ?? "(unknown)";
-      throw new CliError(
-        `Integration Checkout "${context.integrationPath}" is leased by ${holder}.`,
-      );
-    }
-    throw error;
-  }
-
   const record = {
     createdAt: new Date().toISOString(),
     owner,
     path: context.integrationPath,
     token: randomUUID(),
   };
+  const blobResult = git(
+    context.mainWorktree,
+    ["hash-object", "-w", "--stdin"],
+    { input: `${JSON.stringify(record)}\n` },
+  );
+  const objectId = blobResult.stdout.trim();
+  const ref = leaseRefName(context.integrationPath);
+  const absentValue = "0".repeat(objectId.length);
 
-  try {
-    await writeFile(
-      path.join(directory, "owner.json"),
-      `${JSON.stringify(record, null, 2)}\n`,
-      { flag: "wx" },
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const update = git(
+      context.mainWorktree,
+      ["update-ref", ref, objectId, absentValue],
+      { allowFailure: true },
     );
-  } catch (error) {
-    await rm(directory, { recursive: true, force: true });
-    throw error;
+    if (update.status === 0) {
+      return {
+        objectId,
+        path: context.integrationPath,
+        ref,
+        repositoryRoot: context.mainWorktree,
+      };
+    }
+
+    const holder = await readLeaseOwner(context);
+    if (holder !== null) {
+      throw new CliError(
+        `Integration Checkout "${context.integrationPath}" is leased by ${holder}.`,
+      );
+    }
   }
 
-  return { commonDirectory: context.commonDirectory, directory, ...record };
+  throw new CliError("Unable to acquire the Integration Writer Lease.");
 }
 
 async function releaseLease(lease) {
-  const current = await readLeaseRecord(lease, lease.path);
-  if (!current) {
-    return false;
-  }
-  if (current.token !== lease.token) {
-    return false;
-  }
-  await rm(current.directory, { recursive: true, force: true });
-  return true;
+  const deletion = git(
+    lease.repositoryRoot,
+    ["update-ref", "-d", lease.ref, lease.objectId],
+    { allowFailure: true },
+  );
+  return deletion.status === 0;
 }
 
 async function withLease(context, owner, operation) {
@@ -438,11 +438,8 @@ function parseCreateArguments(args) {
 async function createCommand(args) {
   const parsed = parseCreateArguments(args);
   const context = await inspectRepository(process.cwd());
-  const creatingIntegration = parsed.slug === INTEGRATION_NAME;
-
-  if (creatingIntegration && parsed.issue !== undefined) {
-    throw new CliError("--issue cannot be used when creating integration.");
-  }
+  const creatingIntegration =
+    parsed.slug === INTEGRATION_NAME && parsed.issue === undefined;
 
   if (creatingIntegration) {
     const branch = INTEGRATION_BRANCH;
@@ -455,7 +452,7 @@ async function createCommand(args) {
     }
 
     const baseCommit = resolveCommit(
-      context.mainWorktree,
+      context.repositoryRoot,
       parsed.base ?? "HEAD",
     );
     await ensureManagedRoot(context);
@@ -494,7 +491,7 @@ async function createCommand(args) {
   }
 
   const baseCommit = parsed.base
-    ? resolveCommit(context.mainWorktree, parsed.base)
+    ? resolveCommit(context.repositoryRoot, parsed.base)
     : git(context.integrationPath, ["rev-parse", "HEAD"]).stdout.trim();
   await ensureManagedRoot(context);
   git(context.mainWorktree, [
@@ -699,7 +696,18 @@ async function leaseCommand(args) {
     );
   }
 
-  await rm(record.directory, { recursive: true, force: true });
+  const deletion = git(
+    context.mainWorktree,
+    ["update-ref", "-d", record.ref, record.objectId],
+    { allowFailure: true },
+  );
+  if (deletion.status !== 0) {
+    const current = await readLeaseRecord(context, targetPath);
+    const holder = current ? ` to ${current.owner}` : "";
+    throw new CliError(
+      `Integration Writer Lease holder changed${holder}; nothing was broken.`,
+    );
+  }
   console.log(`Broke Integration Writer Lease held by ${parsed.owner}.`);
 }
 
@@ -849,6 +857,19 @@ async function removeCommand(args) {
       );
     }
 
+    if (comparePaths(targetPath, fresh.integrationPath) !== 0) {
+      const integration = registeredWorktreeAt(fresh, fresh.integrationPath);
+      if (
+        integration &&
+        isWorktreeAvailable(integration) &&
+        readDirtyState(fresh.integrationPath)
+      ) {
+        throw new CliError(
+          "Integration Checkout is dirty; remove refused without changing worktrees.",
+        );
+      }
+    }
+
     const currentHead = git(targetPath, ["rev-parse", "HEAD"]).stdout.trim();
     if (currentHead.toLowerCase() !== parsed.expectedHead) {
       throw new CliError(
@@ -983,6 +1004,7 @@ async function statusData(context) {
   return {
     github: null,
     integrationPath: context.integrationPath,
+    leaseOwner,
     managedRoot: context.managedRoot,
     schemaVersion: STATUS_SCHEMA_VERSION,
     worktrees,
@@ -1096,6 +1118,7 @@ function printStatus(status, json) {
 
   console.log(`Managed root: ${status.managedRoot}`);
   console.log(`Integration checkout: ${status.integrationPath}`);
+  console.log(`Lease holder: ${status.leaseOwner ?? "none"}`);
   for (const worktree of status.worktrees) {
     const branch = worktree.branch ?? "(detached)";
     const dirty =

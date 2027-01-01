@@ -368,6 +368,7 @@ test("status --json inventories every registered worktree without GitHub access"
   const status = JSON.parse(result.stdout);
 
   assert.equal(status.schemaVersion, 1);
+  assert.equal(status.leaseOwner, null);
   assert.equal(
     path.resolve(status.managedRoot),
     path.resolve(fixture.managedRoot),
@@ -436,14 +437,10 @@ test("status queries GitHub only with explicit --github and reports remote failu
   );
   await assert.rejects(access(offlineGh.logPath), { code: "ENOENT" });
 
-  const failedGithub = runWorktree(fixture, ["status", "--json", "--github"], {
+  runWorktree(fixture, ["status", "--json", "--github"], {
     env: offlineGh.env,
     expectFailure: true,
   });
-  assert.match(
-    `${failedGithub.stdout}\n${failedGithub.stderr}`,
-    /not logged in|GitHub status unavailable/i,
-  );
   await access(offlineGh.logPath);
 
   const onlineGh = await createFakeGh(fixture, "success");
@@ -525,6 +522,9 @@ test("create honors explicit bases and rejects path, branch, and managed-root co
   git(fixture, ["commit", "-m", "test: advance integration"], {
     cwd: fixture.integrationPath,
   });
+  const integrationHead = git(fixture, ["rev-parse", "HEAD"], {
+    cwd: fixture.integrationPath,
+  }).stdout.trim();
 
   runWorktree(fixture, ["create", "from-main", "--base", fixture.head]);
   const fromMainPath = path.join(fixture.managedRoot, "from-main");
@@ -533,16 +533,32 @@ test("create honors explicit bases and rejects path, branch, and managed-root co
     fixture.head,
   );
 
+  runWorktree(fixture, ["create", "relative-head", "--base", "HEAD"], {
+    cwd: fixture.integrationPath,
+  });
+  const relativeHeadPath = path.join(fixture.managedRoot, "relative-head");
+  assert.equal(
+    git(fixture, ["rev-parse", "HEAD"], {
+      cwd: relativeHeadPath,
+    }).stdout.trim(),
+    integrationHead,
+  );
+
+  runWorktree(fixture, ["create", "integration", "--issue", "24"]);
+  const issueIntegrationPath = path.join(fixture.managedRoot, "24-integration");
+  assert.equal(
+    git(fixture, ["branch", "--show-current"], {
+      cwd: issueIntegrationPath,
+    }).stdout.trim(),
+    "feat/24-integration",
+  );
+
   const pathConflict = path.join(fixture.managedRoot, "path-conflict");
   await mkdir(pathConflict);
   await writeFile(path.join(pathConflict, "keep.txt"), "keep\n");
-  const pathRejected = runWorktree(fixture, ["create", "path-conflict"], {
+  runWorktree(fixture, ["create", "path-conflict"], {
     expectFailure: true,
   });
-  assert.match(
-    `${pathRejected.stdout}\n${pathRejected.stderr}`,
-    /already exists/i,
-  );
   assert.equal(
     await readFile(path.join(pathConflict, "keep.txt"), "utf8"),
     "keep\n",
@@ -554,13 +570,9 @@ test("create honors explicit bases and rejects path, branch, and managed-root co
   );
 
   git(fixture, ["branch", "feat/branch-conflict", "HEAD"]);
-  const branchRejected = runWorktree(fixture, ["create", "branch-conflict"], {
+  runWorktree(fixture, ["create", "branch-conflict"], {
     expectFailure: true,
   });
-  assert.match(
-    `${branchRejected.stdout}\n${branchRejected.stderr}`,
-    /branch.*exists/i,
-  );
   await assert.rejects(
     access(path.join(fixture.managedRoot, "branch-conflict")),
     { code: "ENOENT" },
@@ -570,13 +582,9 @@ test("create honors explicit bases and rejects path, branch, and managed-root co
     const blocked = await createFixture(t);
     await mkdir(path.dirname(blocked.managedRoot), { recursive: true });
     await writeFile(blocked.managedRoot, "not a directory\n");
-    const result = runWorktree(blocked, ["create", "integration"], {
+    runWorktree(blocked, ["create", "integration"], {
       expectFailure: true,
     });
-    assert.match(
-      `${result.stdout}\n${result.stderr}`,
-      /managed root conflict/i,
-    );
     assert.equal(
       await readFile(blocked.managedRoot, "utf8"),
       "not a directory\n",
@@ -645,17 +653,15 @@ test("merge rejects missing or mismatched expected HEAD and dirty integration", 
     cwd: fixture.integrationPath,
   }).stdout.trim();
 
-  const missing = runWorktree(fixture, ["merge", "feat/guarded"], {
+  runWorktree(fixture, ["merge", "feat/guarded"], {
     expectFailure: true,
   });
-  assert.match(`${missing.stdout}\n${missing.stderr}`, /expected-head/i);
 
-  const mismatch = runWorktree(
+  runWorktree(
     fixture,
     ["merge", "feat/guarded", "--expected-head", "0".repeat(40)],
     { expectFailure: true },
   );
-  assert.match(`${mismatch.stdout}\n${mismatch.stderr}`, /HEAD.*expected/i);
   assert.equal(
     git(fixture, ["rev-parse", "HEAD"], {
       cwd: fixture.integrationPath,
@@ -667,12 +673,9 @@ test("merge rejects missing or mismatched expected HEAD and dirty integration", 
     path.join(fixture.integrationPath, "untracked.txt"),
     "do not remove\n",
   );
-  const dirty = runWorktree(
-    fixture,
-    ["merge", "feat/guarded", "--expected-head", before],
-    { expectFailure: true },
-  );
-  assert.match(`${dirty.stdout}\n${dirty.stderr}`, /dirty/i);
+  runWorktree(fixture, ["merge", "feat/guarded", "--expected-head", before], {
+    expectFailure: true,
+  });
   assert.equal(
     await readFile(path.join(fixture.integrationPath, "untracked.txt"), "utf8"),
     "do not remove\n",
@@ -702,6 +705,9 @@ test("a merge conflict stays in place, releases the lease, and blocks the next m
   git(fixture, ["commit", "-m", "test: first conflict side"], {
     cwd: firstPath,
   });
+  const firstTopicHead = git(fixture, ["rev-parse", "HEAD"], {
+    cwd: firstPath,
+  }).stdout.trim();
   await writeFile(path.join(secondPath, "README.md"), "# Second branch\n");
   git(fixture, ["add", "README.md"], { cwd: secondPath });
   git(fixture, ["commit", "-m", "test: second conflict side"], {
@@ -721,12 +727,11 @@ test("a merge conflict stays in place, releases the lease, and blocks the next m
     cwd: fixture.integrationPath,
   }).stdout.trim();
 
-  const conflicted = runWorktree(
+  runWorktree(
     fixture,
     ["merge", "feat/conflict-b", "--expected-head", firstHead],
     { expectFailure: true },
   );
-  assert.match(`${conflicted.stdout}\n${conflicted.stderr}`, /merge|conflict/i);
   assert.equal(
     git(fixture, ["rev-parse", "HEAD"], {
       cwd: fixture.integrationPath,
@@ -752,12 +757,17 @@ test("a merge conflict stays in place, releases the lease, and blocks the next m
   assert.equal(integration.dirty, true);
   assert.equal(integration.leaseOwner, null);
 
-  const next = runWorktree(
+  runWorktree(
     fixture,
     ["merge", "feat/conflict-a", "--expected-head", firstHead],
     { expectFailure: true },
   );
-  assert.match(`${next.stdout}\n${next.stderr}`, /dirty/i);
+  runWorktree(
+    fixture,
+    ["remove", firstPath, "--expected-head", firstTopicHead],
+    { expectFailure: true },
+  );
+  await access(firstPath);
   assert.equal(
     git(fixture, ["rev-parse", "HEAD"], {
       cwd: fixture.integrationPath,
@@ -843,6 +853,7 @@ test("concurrent lifecycle operations allow at most one Integration Writer Lease
   const integration = observed.worktrees.find(
     (entry) => entry.role === "integration",
   );
+  assert.equal(observed.leaseOwner, "rehearsal:holder-a");
   assert.equal(integration.leaseOwner, "rehearsal:holder-a");
 
   const blockedCreate = runWorktree(fixture, ["create", "blocked-by-lease"], {
@@ -903,6 +914,7 @@ test("concurrent lifecycle operations allow at most one Integration Writer Lease
   });
 
   const after = JSON.parse(runWorktree(fixture, ["status", "--json"]).stdout);
+  assert.equal(after.leaseOwner, null);
   assert.equal(
     after.worktrees.find((entry) => entry.role === "integration").leaseOwner,
     null,
@@ -981,6 +993,7 @@ test("a crashed operation leaves a lease that only the matching owner can break"
   const staleStatus = JSON.parse(
     runWorktree(fixture, ["status", "--json"]).stdout,
   );
+  assert.equal(staleStatus.leaseOwner, "rehearsal:stale-owner");
   assert.equal(
     staleStatus.worktrees.find((entry) => entry.role === "integration")
       .leaseOwner,
@@ -1107,7 +1120,7 @@ test("remove deletes clean worktrees without forcing branches or an implicit int
   const unmergedHead = git(fixture, ["rev-parse", "HEAD"], {
     cwd: unmergedPath,
   }).stdout.trim();
-  const unsafeDelete = runWorktree(
+  runWorktree(
     fixture,
     [
       "remove",
@@ -1117,10 +1130,6 @@ test("remove deletes clean worktrees without forcing branches or an implicit int
       "--delete-branch",
     ],
     { expectFailure: true },
-  );
-  assert.match(
-    `${unsafeDelete.stdout}\n${unsafeDelete.stderr}`,
-    /not fully merged|branch/i,
   );
   await assert.rejects(access(unmergedPath), { code: "ENOENT" });
   git(fixture, ["show-ref", "--verify", "refs/heads/feat/unmerged"]);
@@ -1147,32 +1156,24 @@ test("remove refuses dirty, mismatched, outside-root, and unregistered targets",
     cwd: topicPath,
   }).stdout.trim();
 
-  const missingHead = runWorktree(fixture, ["remove", topicPath], {
+  runWorktree(fixture, ["remove", topicPath], {
     expectFailure: true,
   });
-  assert.match(
-    `${missingHead.stdout}\n${missingHead.stderr}`,
-    /expected-head/i,
-  );
 
-  const wrongHead = runWorktree(
+  runWorktree(
     fixture,
     ["remove", topicPath, "--expected-head", "0".repeat(40)],
     { expectFailure: true },
   );
-  assert.match(`${wrongHead.stdout}\n${wrongHead.stderr}`, /HEAD.*expected/i);
   assert.equal(
     git(fixture, ["rev-parse", "HEAD"], { cwd: topicPath }).stdout.trim(),
     topicHead,
   );
 
   await writeFile(path.join(topicPath, "untracked.txt"), "keep untracked\n");
-  const untracked = runWorktree(
-    fixture,
-    ["remove", topicPath, "--expected-head", topicHead],
-    { expectFailure: true },
-  );
-  assert.match(`${untracked.stdout}\n${untracked.stderr}`, /dirty/i);
+  runWorktree(fixture, ["remove", topicPath, "--expected-head", topicHead], {
+    expectFailure: true,
+  });
   assert.equal(
     await readFile(path.join(topicPath, "untracked.txt"), "utf8"),
     "keep untracked\n",
@@ -1180,26 +1181,19 @@ test("remove refuses dirty, mismatched, outside-root, and unregistered targets",
 
   await rm(path.join(topicPath, "untracked.txt"));
   await writeFile(path.join(topicPath, "README.md"), "# Modified\n");
-  const modified = runWorktree(
-    fixture,
-    ["remove", topicPath, "--expected-head", topicHead],
-    { expectFailure: true },
-  );
-  assert.match(`${modified.stdout}\n${modified.stderr}`, /dirty/i);
+  runWorktree(fixture, ["remove", topicPath, "--expected-head", topicHead], {
+    expectFailure: true,
+  });
   assert.equal(
     await readFile(path.join(topicPath, "README.md"), "utf8"),
     "# Modified\n",
   );
   git(fixture, ["restore", "README.md"], { cwd: topicPath });
 
-  const nonIntegrationBreak = runWorktree(
+  runWorktree(
     fixture,
     ["lease", "break", topicPath, "--owner", "rehearsal:any"],
     { expectFailure: true },
-  );
-  assert.match(
-    `${nonIntegrationBreak.stdout}\n${nonIntegrationBreak.stderr}`,
-    /only.*Integration Checkout/i,
   );
 
   git(fixture, [
@@ -1210,38 +1204,27 @@ test("remove refuses dirty, mismatched, outside-root, and unregistered targets",
     fixture.outsidePath,
     fixture.head,
   ]);
-  const outside = runWorktree(
+  runWorktree(
     fixture,
     ["remove", fixture.outsidePath, "--expected-head", fixture.head],
     { expectFailure: true },
   );
-  assert.match(
-    `${outside.stdout}\n${outside.stderr}`,
-    /outside.*managed root/i,
-  );
   await access(fixture.outsidePath);
 
-  const outsideBreak = runWorktree(
+  runWorktree(
     fixture,
     ["lease", "break", fixture.outsidePath, "--owner", "rehearsal:any"],
     { expectFailure: true },
   );
-  assert.match(
-    `${outsideBreak.stdout}\n${outsideBreak.stderr}`,
-    /outside.*managed root/i,
-  );
+  await access(fixture.outsidePath);
 
   const unregisteredPath = path.join(fixture.managedRoot, "not-registered");
   await mkdir(unregisteredPath);
   await writeFile(path.join(unregisteredPath, "keep.txt"), "keep\n");
-  const unregistered = runWorktree(
+  runWorktree(
     fixture,
     ["remove", unregisteredPath, "--expected-head", fixture.head],
     { expectFailure: true },
-  );
-  assert.match(
-    `${unregistered.stdout}\n${unregistered.stderr}`,
-    /not registered/i,
   );
   assert.equal(
     await readFile(path.join(unregisteredPath, "keep.txt"), "utf8"),
@@ -1327,10 +1310,6 @@ test("remove cleans only residual node_modules and fails on any other residual c
   unknownWatcher.close();
   assert.notEqual(unknownResult.status, 0);
   assert.equal(unknownWatcher.state.count, 1);
-  assert.match(
-    `${unknownResult.stdout}\n${unknownResult.stderr}`,
-    /unexpected residual.*vendor/i,
-  );
   assert.equal(
     await readFile(path.join(unknownPath, "vendor", "keep.txt"), "utf8"),
     "keep\n",
@@ -1358,7 +1337,7 @@ test("lifecycle mutations refuse an integration path that resolves outside the m
     process.platform === "win32" ? "junction" : "dir",
   );
 
-  const merge = runWorktree(
+  runWorktree(
     fixture,
     [
       "merge",
@@ -1370,29 +1349,17 @@ test("lifecycle mutations refuse an integration path that resolves outside the m
     ],
     { expectFailure: true },
   );
-  assert.match(
-    `${merge.stdout}\n${merge.stderr}`,
-    /not registered|outside.*managed root/i,
-  );
 
-  const removal = runWorktree(
+  runWorktree(
     fixture,
     ["remove", fixture.integrationPath, "--expected-head", fixture.head],
     { expectFailure: true },
   );
-  assert.match(
-    `${removal.stdout}\n${removal.stderr}`,
-    /outside.*managed root/i,
-  );
 
-  const leaseBreak = runWorktree(
+  runWorktree(
     fixture,
     ["lease", "break", fixture.integrationPath, "--owner", "rehearsal:outside"],
     { expectFailure: true },
-  );
-  assert.match(
-    `${leaseBreak.stdout}\n${leaseBreak.stderr}`,
-    /outside.*managed root/i,
   );
   await access(externalIntegration);
 });

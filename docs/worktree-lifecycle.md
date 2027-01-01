@@ -48,9 +48,9 @@ pnpm worktree -- status [--json]
 ```
 
 The stable JSON output contains `schemaVersion`, `managedRoot`,
-`integrationPath`, `github`, and a path-sorted `worktrees` array. Each entry
-contains `path`, `branch`, `head`, `dirty`, `location`, `role`,
-`aheadOfIntegration`, `behindIntegration`, `leaseOwner`, and `github`.
+`integrationPath`, `leaseOwner`, `github`, and a path-sorted `worktrees`
+array. Each entry contains `path`, `branch`, `head`, `dirty`, `location`,
+`role`, `aheadOfIntegration`, `behindIntegration`, `leaseOwner`, and `github`.
 `status` is read-only and works offline unless `--github` is passed.
 For machine parsing, invoke pnpm with `--silent` so the package manager does
 not add its own script banner to standard output:
