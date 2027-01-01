@@ -61,13 +61,13 @@ cannot recursively trigger a new changeset or version update.
 
 ## Permissions and repository setting
 
-Repository readback on 2026-12-31 UTC showed:
+Repository readback on 2027-01-01 UTC showed:
 
 - Default GitHub Actions workflow permissions: `read`.
 - `can_approve_pull_request_reviews`: `true`.
 - `allow_auto_merge`: `false`.
-- Classic `main` branch protection: active with the six required checks,
-  including `Changeset Check`.
+- Classic `main` branch protection: active with the seven required checks,
+  including `Changeset Check` and `Contracts`.
 
 The active merge settings, branch-protection payload, and read-only
 verification steps are recorded in the

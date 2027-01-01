@@ -1,7 +1,7 @@
 # Repository merge policy
 
 This guide records the authorized merge settings and active branch protection
-for `main`, confirmed by a live read-only GitHub inspection on 2026-12-31 UTC.
+for `main`, confirmed by a live read-only GitHub inspection on 2027-01-01 UTC.
 Settings changes still require separate special authorization and a fresh
 readback before this record is updated again.
 
@@ -28,7 +28,7 @@ conversations. `required_approving_review_count` is `0`,
 approval of the most recent push, commit signatures, a merge queue, and bypass
 actors are not enabled.
 
-The exact six required status checks are:
+The exact seven required status checks are:
 
 - `PR title`
 - `Quality checks (Ubuntu)`
@@ -36,16 +36,16 @@ The exact six required status checks are:
 - `Reference paths (windows-latest)`
 - `Reference paths (macos-latest)`
 - `Changeset Check`
+- `Contracts`
 
 The machine-readable `.github/required-checks.json` manifest records repository
-intent for those six live checks plus `Contracts`. `pnpm workflows:rehearse`
-parses the manifest and workflow YAML and rejects missing mappings, unsafe pull
-request triggers, conditional required execution, base-ref overrides,
-permissions beyond `contents: read`, secrets, and unpinned Actions. Adding
-`Contracts` to that manifest does not change GitHub branch protection: `main`
-remains protected by the exact six live checks until a separately authorized
-settings update is made and read back. The `Contracts` job runs on ordinary
-pull requests so it can produce evidence before that decision.
+intent for the same seven live checks. `pnpm workflows:rehearse` parses the
+manifest and workflow YAML and rejects missing mappings, unsafe pull request
+triggers, conditional required execution, base-ref overrides, permissions
+beyond `contents: read`, secrets, and unpinned Actions. The `Contracts` job
+produced successful `pull_request` evidence on PR #21 before the separately
+authorized settings update added it to classic protection. The live API
+readback, not the manifest, remains authoritative for enforcement.
 
 The repository workflow-permission settings confirmed by the same readback use
 a read-only default with `can_approve_pull_request_reviews` enabled. The latter
@@ -68,7 +68,8 @@ policy fields:
       "Reference paths (ubuntu-latest)",
       "Reference paths (windows-latest)",
       "Reference paths (macos-latest)",
-      "Changeset Check"
+      "Changeset Check",
+      "Contracts"
     ]
   },
   "enforce_admins": true,
@@ -115,7 +116,7 @@ gh api repos/x3nony4/orch4matt/branches/main/protection
 Confirm the repository returns the six merge values, workflow permissions
 return `"default_workflow_permissions":"read"` with
 `"can_approve_pull_request_reviews":true`, and branch protection returns the
-same six required contexts and boolean values. Also confirm no bypass actor,
+same seven required contexts and boolean values. Also confirm no bypass actor,
 auto-merge, or ruleset overrides the classic rule. Validate the checked-in
 intent locally with `pnpm workflows:rehearse`; that command does not call
 GitHub or apply branch-protection changes.
