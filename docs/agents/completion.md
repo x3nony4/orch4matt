@@ -31,6 +31,9 @@ A completion report should map the task or acceptance criteria to changed
 files and evidence, list exact verification outcomes, give the changeset
 decision, and disclose limitations. Do not label planned, unavailable, or
 manual-only verification as Pass without saying what was actually observed.
+Use the same four states and evidence for any authorized Issue resolution
+comment; the [Issue closing procedure](issue-tracker.md#closing-issues) defines
+the required comment, checkbox, and readback order.
 
 ## Worked example
 
