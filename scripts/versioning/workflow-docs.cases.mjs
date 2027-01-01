@@ -584,7 +584,7 @@ test("Changeset Check derives pnpm from packageManager without an independent pi
   assert.doesNotMatch(pnpmSetup, /^          version:/m);
 });
 
-test("repository policy records the live six-check protected-branch state", async () => {
+test("repository policy records the live seven-check protected-branch state", async () => {
   const guide = await readFile(
     path.join(worktreeRoot, "docs", "repository-policy.md"),
     "utf8",
@@ -620,6 +620,7 @@ test("repository policy records the live six-check protected-branch state", asyn
       "Reference paths (windows-latest)",
       "Reference paths (macos-latest)",
       "Changeset Check",
+      "Contracts",
     ].sort(),
   );
   assert.equal(protection.enforce_admins, true);
