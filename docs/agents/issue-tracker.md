@@ -16,10 +16,11 @@ from `x3nony4/orch4matt`, confirm it with the user before filing.
 
 ## Closing issues
 
-Closing an Issue is an Issue write and requires task authorization. It is not
-included in a general request to implement the ticket. Use the four states in
-the [completion guide](completion.md#report-states) for every acceptance item
-and verification result.
+Editing an Issue body, publishing a resolution comment, and closing an Issue
+are Issue writes that each require task authorization. They are not included
+in a general request to implement the ticket. Use the four states in the
+[completion guide](completion.md#report-states) for every acceptance item and
+verification result.
 
 Before closing an Issue:
 
@@ -32,10 +33,11 @@ Before closing an Issue:
 3. Keep an item with a **Fail** or **Not run** result unchecked. Keep the Issue
    open unless the unfinished work is split into a follow-up Issue and linked
    from the resolution evidence.
-4. Publish a separate resolution comment that lists **Pass**, **Fail**,
-   **Not run**, and **Not applicable** results. Include concrete evidence for
-   every state, even when a section says `None`, and identify any follow-up
-   Issue. Comment separately from closing, as required above.
+4. After Issue-comment write authorization is granted, publish a separate
+   resolution comment that lists **Pass**, **Fail**, **Not run**, and
+   **Not applicable** results. Include concrete evidence for every state, even
+   when a section says `None`, and identify any follow-up Issue. Comment
+   separately from closing, as required above.
 5. Read the Issue back after the checkbox and comment writes. Confirm that
    every item that should be checked is checked, every Not applicable item has
    its reason, and no Fail or Not run item lacks a completed follow-up. If any
@@ -72,10 +74,10 @@ edit checkbox state, publish a comment, or close anything.
    `Not run: unavailable environment; follow-up #<n>.` and
    `Not applicable: internal tooling has no user-visible effect.` to their
    respective items.
-4. Publish the separate resolution comment. Its **Pass** section cites the
-   exact check command and result; **Fail** says `None`; **Not run** names the
-   unavailable smoke test and follow-up Issue; **Not applicable** gives the
-   release-note reason.
+4. After Issue-comment write authorization is granted, publish the separate
+   resolution comment. Its **Pass** section cites the exact check command and
+   result; **Fail** says `None`; **Not run** names the unavailable smoke test
+   and follow-up Issue; **Not applicable** gives the release-note reason.
 5. Run `gh issue view <n> --json body,state,comments` again. Confirm that the
    Pass box is checked, the Not applicable reason is present, the unchecked
    Not run item links to its follow-up, and the comment contains all four
