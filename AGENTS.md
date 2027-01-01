@@ -37,6 +37,8 @@ Use these guides on demand:
   versus toolchain concerns, and focused edits.
 - [Git workflow](docs/agents/git-workflow.md): branch isolation, user changes,
   commits, and integration safety.
+- [Worktree lifecycle](docs/worktree-lifecycle.md): fixed managed topology,
+  Integration Writer Lease, merge and remove safety, and recovery.
 - [Verification](docs/agents/verification.md): test-first checks, observable
   seams, walkthroughs, and check reporting.
 - [Release and changesets](docs/agents/release.md): user impact, changeset

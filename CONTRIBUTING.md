@@ -41,6 +41,11 @@ Examples:
 - `fix/123-timeout`
 - `chore/refresh-links`
 
+Parallel worktrees use the single `pnpm worktree -- ...` lifecycle entry
+point. See [Worktree lifecycle](docs/worktree-lifecycle.md) for the fixed
+managed topology, Integration Writer Lease, conflict recovery, and conservative
+removal rules.
+
 ## Commits and local hooks
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) for every
