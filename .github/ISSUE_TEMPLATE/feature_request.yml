@@ -1,0 +1,46 @@
+name: Feature request
+description: Propose a new capability or enhancement for orch4matt
+title: "[Feature]: "
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for new features and enhancements. If an existing Skill behaves incorrectly or should behave differently, use the Skill behavior improvement form instead.
+
+        Do not include secrets, credentials, private prompts, or personal data in this public issue.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a matching request.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or motivation
+      description: What need or limitation should this request address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the capability or behavior you would like to see.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe other approaches or workarounds you considered.
+    validations:
+      required: false
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Add examples, references, or constraints that may help evaluate the request.
+    validations:
+      required: false

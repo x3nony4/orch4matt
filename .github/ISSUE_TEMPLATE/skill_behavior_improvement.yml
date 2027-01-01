@@ -1,0 +1,78 @@
+name: Skill behavior improvement
+description: Report incorrect behavior or propose a change to an existing Skill workflow
+title: "[Skill]: "
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form when an existing Skill does not behave as intended or its behavior should change.
+
+        **Do not include sensitive information** such as credentials, tokens, private prompts, customer data, or personal details. Redact logs and transcripts before submitting. If this may be a security vulnerability, stop and follow the [security policy](https://github.com/x3nony4/orch4matt/security/policy) instead of opening a public issue.
+  - type: checkboxes
+    id: preflight
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and did not find a matching behavior report.
+          required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Host
+      description: Which host exposed the behavior?
+      options:
+        - Codex
+        - Claude Code
+        - Both
+        - Other or unsure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Provide the orch4matt version, tag, or commit SHA and the relevant host version.
+      placeholder: main@commit-sha; host version
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Input
+      description: Provide the prompt, command, file, or context that triggers the behavior. Remove sensitive content.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should the Skill have done?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the shortest reliable sequence that demonstrates the behavior.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What did the Skill do instead?
+    validations:
+      required: true
+  - type: textarea
+    id: redacted-output
+    attributes:
+      label: Redacted output
+      description: Include relevant output after removing sensitive information. Write N/A if no output was produced.
+      render: text
+    validations:
+      required: true

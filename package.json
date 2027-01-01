@@ -2,19 +2,43 @@
   "name": "orch4matt",
   "version": "0.1.0",
   "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "private": true,
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "^11.8.0",
-      "onFail": "download"
-    }
+  "license": "MIT",
+  "devDependencies": {
+    "@changesets/cli": "3.2.0",
+    "@changesets/read": "1.1.0",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "github-slugger": "2.0.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.1",
+    "markdownlint-cli2": "0.25.0",
+    "prettier": "3.10.3",
+    "remark": "15.0.1"
+  },
+  "engines": {
+    "node": "26.15.1"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "scripts": {
+    "changeset": "changeset",
+    "changeset:check": "node scripts/versioning/check-pr.mjs",
+    "check": "pnpm format:check && pnpm lint && pnpm references:local",
+    "fix": "pnpm format && pnpm lint:fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "git:rehearse": "node --test scripts/git/rehearse.test.mjs",
+    "lint": "markdownlint-cli2",
+    "lint:fix": "markdownlint-cli2 --fix",
+    "prepare": "husky",
+    "pr-title:check": "node scripts/git/check-pr-title.mjs",
+    "references:local": "node scripts/references/check-local.mjs",
+    "references:test": "node --test scripts/references/check-local.test.mjs",
+    "version:prepare": "node scripts/versioning/prepare.mjs",
+    "version:rehearse": "node --test scripts/versioning/rehearse.test.mjs",
+    "version:verify": "node scripts/versioning/verify.mjs"
   },
   "type": "module"
 }
