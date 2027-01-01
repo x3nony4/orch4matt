@@ -133,6 +133,12 @@ directories. The rehearsals cover category-to-SemVer enforcement, patch, minor,
 breaking-change, `1.0.0`, single-consumption, metadata sync, drift, rollback,
 and PR-scoped check behavior.
 
+Use `pnpm release:rehearse` to run the isolated manual-release contracts.
+The manual release workflow calls the same package command in its validation
+job, so local diagnosis and workflow execution share one entry point. The
+rehearsal uses temporary Git repositories and a loopback fake GitHub API and
+creates no tag or Release in this repository.
+
 ## Release authority
 
 - Writing an in-scope changeset is a routine edit once the task includes it.

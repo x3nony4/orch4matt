@@ -21,10 +21,15 @@ or tool call order.
 
 ## Repository checks
 
-- Use the commands defined by the repository's package scripts. The unified
-  read-only gate is `pnpm check` once that toolchain is present in the branch
-  or integration result. It runs formatting, Markdown linting, and the offline
-  local reference check.
+- Use the commands defined by the repository's package scripts. `pnpm check` is
+  the fast, offline, read-only quality gate; it runs formatting, Markdown
+  linting, and the offline local reference check.
+- `pnpm rehearse` runs the Git, version, release, and workflow contract
+  rehearsals without writing to the repository. Existing individual commands
+  remain available for focused diagnosis.
+- `pnpm verify` is the complete local verification entry: it composes
+  `pnpm check`, `pnpm rehearse`, and the path-sensitive `pnpm references:test`
+  suite.
 - If a required command is not yet available, report it as Not run and explain
   the resulting limitation. Never invent output or call a partial substitute a
   full pass.

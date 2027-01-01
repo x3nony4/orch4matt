@@ -28,9 +28,10 @@ version. The published tag must stay attached to the exact validated commit.
 Run the isolated contract rehearsal before relying on the workflow:
 
 ```sh
-node --test scripts/release/rehearse.test.mjs
+pnpm release:rehearse
 ```
 
+The manual release workflow's validation job invokes this same package command.
 The rehearsal uses temporary Git clones and a loopback fake GitHub API. It
 creates no tag or Release in this repository.
 

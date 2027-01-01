@@ -1,0 +1,48 @@
+{
+  "checks": [
+    {
+      "name": "PR title",
+      "workflow": ".github/workflows/pr-title.yml",
+      "job": "pr-title"
+    },
+    {
+      "name": "Changeset Check",
+      "workflow": ".github/workflows/changeset-check.yml",
+      "job": "changeset"
+    },
+    {
+      "name": "Quality checks (Ubuntu)",
+      "workflow": ".github/workflows/quality.yml",
+      "job": "quality"
+    },
+    {
+      "name": "Contracts",
+      "workflow": ".github/workflows/quality.yml",
+      "job": "contracts"
+    },
+    {
+      "name": "Reference paths (ubuntu-latest)",
+      "workflow": ".github/workflows/quality.yml",
+      "job": "references",
+      "matrix": {
+        "os": "ubuntu-latest"
+      }
+    },
+    {
+      "name": "Reference paths (windows-latest)",
+      "workflow": ".github/workflows/quality.yml",
+      "job": "references",
+      "matrix": {
+        "os": "windows-latest"
+      }
+    },
+    {
+      "name": "Reference paths (macos-latest)",
+      "workflow": ".github/workflows/quality.yml",
+      "job": "references",
+      "matrix": {
+        "os": "macos-latest"
+      }
+    }
+  ]
+}

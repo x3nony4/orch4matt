@@ -9,7 +9,7 @@ orch4matt 是面向 Matt Pocock Skills 的工程工作流编排工具。仓库�
 - 单一私有包配置和 MIT 许可证，防止误发布到 npm。
 - 精确的 Node.js 与 pnpm 版本，以及可复现的依赖锁文件。
 - 跨平台的文本、Markdown、二进制文件和本地生成物约定。
-- 可离线重复执行的 Markdown 格式检查、Lint、本地引用完整性检查与 Ubuntu CI 入口。
+- 可离线重复执行的分层验证：快速只读 `pnpm check`、行为契约 `pnpm rehearse`、完整入口 `pnpm verify`，以及 Contracts 作业和三平台引用矩阵。
 - 保留部分暂存内容的 Husky 与 lint-staged 提交钩子、Commitlint 提交信息校验和只读 PR 标题检查。
 - 只读的 `Changeset Check`：要求 PR 新增或修改有效的 `.changeset/*.md`，内部维护则必须在 PR 正文提供带具体原因的 `skip-changeset: <reason>`。
 - `docs/agents/` 下的 Agent 协作约定。
@@ -46,14 +46,23 @@ orch4matt 是面向 Matt Pocock Skills 的工程工作流编排工具。仓库�
 
 ### 质量检查
 
-安装依赖后，在仓库根目录运行只读、可离线重复执行的统一检查：
+安装依赖后，在仓库根目录先运行快速、离线、只读的质量门：
 
 ```sh
 pnpm check
 ```
 
-它依次运行 Prettier 格式检查、markdownlint 文档检查和离线本地引用检查，与
-GitHub Actions 在 Ubuntu 上执行的入口一致。可单独运行以下命令：
+它依次运行 Prettier 格式检查、markdownlint 文档检查和离线本地引用检查，对应
+Quality CI 作业。需要运行 Git、版本、发布和工作流契约时使用 `pnpm rehearse`；
+提交前需要完整覆盖时使用 `pnpm verify`，它组合 `check`、`rehearse` 与
+`references:test`：
+
+```sh
+pnpm rehearse
+pnpm verify
+```
+
+所有单项入口仍可独立使用：
 
 ```sh
 pnpm format       # 写入格式修复
@@ -64,10 +73,17 @@ pnpm fix          # 依次执行 format 和 lint:fix
 pnpm references:local # 检查本地文件、路径和标题锚点
 pnpm references:test  # 运行路径敏感的引用检查合约
 pnpm git:rehearse    # 在隔离克隆中演练提交钩子和 PR 标题检查
+pnpm version:rehearse # 演练版本准备与版本元数据契约
+pnpm version:verify   # 检查版本元数据漂移
+pnpm release:rehearse # 演练人工发布契约
+pnpm workflows:rehearse # 校验必需检查清单和工作流 YAML
 ```
 
-PR 更新与 `main` 分支推送会运行同一检查；过期 PR 检查会自动取消。完整的检查策略见
-[Markdown 质量策略](docs/adr/0002-markdown-quality-strategy.md)；本地失败复现、跨平台覆盖和单独的外部链接报告见
+PR 更新与 `main` 分支推送会运行 Quality、Contracts 和三平台引用矩阵；各作业
+职责不重叠，过期 PR 检查会自动取消。完整的检查策略见
+[Markdown 质量策略](docs/adr/0002-markdown-quality-strategy.md) 与
+[分层验证 ADR](docs/adr/0005-layered-verification-and-workflow-contracts.md)；
+本地失败复现、工作流契约、跨平台覆盖和单独的外部链接报告见
 [验证指南](docs/verification.md)。
 分支、提交、PR 标题与 Squash Merge 规则见
 [Git 工作流 ADR](docs/adr/0003-git-workflow.md)。

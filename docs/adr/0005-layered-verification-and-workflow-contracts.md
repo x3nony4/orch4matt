@@ -37,14 +37,15 @@ set without forcing every pull request CI job to repeat the same work.
    `pnpm verify`; no job repeats another job's suite.
 4. **Give required checks a machine-readable source and structural tests.**
    Track required checks in `.github/required-checks.json`. A directly pinned
-   YAML parser validates workflow structure rather than relying on text
-   regular expressions. `workflows:rehearse` verifies that every required check
-   maps to a job produced by a `pull_request` workflow, rejects
-   `pull_request_target` and base-ref overrides for those checks, and confirms
-   that pull request checks execute from the merge tree. Where a contract
-   compares an old base with a pull request, a real temporary Git fixture must
-   prove that the checker and its scripts come from the merge tree. The suite
-   does not implement a GitHub Actions runner emulator.
+   development dependency on `yaml` validates workflow structure rather than
+   relying on text regular expressions. `workflows:rehearse` verifies that every
+   required check maps to a job produced by a `pull_request` workflow, rejects
+   `pull_request_target`, post-merge-only pull request events, and base-ref
+   overrides for those checks, and confirms that pull request checks execute
+   from the merge tree. Where a contract compares an old base with a pull
+   request, a real temporary Git fixture must prove that the checker and its
+   scripts come from the merge tree. The suite does not implement a GitHub
+   Actions runner emulator.
 5. **Keep activation of a new required check separate.** The Contracts job
    becomes a required `main` check only after it has produced successful
    evidence and a separately authorized repository-settings change has been
@@ -76,11 +77,15 @@ set without forcing every pull request CI job to repeat the same work.
 
 - `pnpm verify` becomes the complete local verification entry, while
   `pnpm check` remains suitable for quick, offline iteration.
-- Pull request CI gains a Contracts job and its required-check configuration
-  gains one more independent check.
+- Pull request CI gains a Contracts job. The required-check manifest records it
+  as intended, while live branch protection changes only after successful
+  evidence and a separately authorized settings update.
 - Maintainers must update the required-check manifest when check identities
   change, and must separately update and read back GitHub branch protection.
 - The repository takes a direct development dependency on a YAML parser and
   must keep it pinned with the rest of the toolchain.
 - A green local check proves workflow structure and isolated Git behavior, not
   GitHub trigger evaluation, runner availability, or live branch protection.
+- This work is internal contributor tooling with no user-visible Skill impact,
+  so it does not require a changeset; pull requests record the explicit
+  `skip-changeset` reason instead.
