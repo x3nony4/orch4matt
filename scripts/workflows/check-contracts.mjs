@@ -49,7 +49,7 @@ function containsSecretReference(value, key = "") {
     return true;
   }
   if (typeof value === "string") {
-    return /\bsecrets\.[A-Za-z_][A-Za-z0-9_]*/.test(value);
+    return /\bsecrets\s*(?:\.|\[)/i.test(value);
   }
   if (Array.isArray(value)) {
     return value.some((item) => containsSecretReference(item));
@@ -63,25 +63,47 @@ function containsSecretReference(value, key = "") {
 }
 
 function validatePermissions(permissions, context) {
-  if (permissions === "read-all") {
-    return;
-  }
   if (
     !permissions ||
     typeof permissions !== "object" ||
     Array.isArray(permissions)
   ) {
-    errors.push(`${context}: permissions must declare read-only access`);
+    errors.push(
+      `${context}: permissions must be read-only and exactly contents: read`,
+    );
     return;
   }
 
   const entries = Object.entries(permissions);
   if (
-    entries.length === 0 ||
-    entries.some(([, level]) => level !== "read" && level !== "none")
+    entries.length !== 1 ||
+    entries[0][0] !== "contents" ||
+    entries[0][1] !== "read"
   ) {
-    errors.push(`${context}: permissions must remain read-only`);
+    errors.push(
+      `${context}: permissions must be read-only and exactly contents: read`,
+    );
   }
+}
+
+function collectActionReferences(value, references = []) {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectActionReferences(item, references);
+    }
+    return references;
+  }
+  if (!value || typeof value !== "object") {
+    return references;
+  }
+
+  for (const [key, child] of Object.entries(value)) {
+    if (key === "uses" && typeof child === "string") {
+      references.push(child);
+    }
+    collectActionReferences(child, references);
+  }
+  return references;
 }
 
 function validateWorkflowSecurity(workflow) {
@@ -104,23 +126,16 @@ function validateWorkflowSecurity(workflow) {
     }
   }
 
-  const actionUses = [
-    ...workflow.source.matchAll(
-      /^\s*(?:-\s*)?uses:\s*(\S+)(?:\s+#\s*(.*))?$/gm,
-    ),
-  ];
-  if (actionUses.length === 0) {
+  const actionReferences = collectActionReferences(workflow.document);
+  if (actionReferences.length === 0) {
     errors.push(
       `${workflow.relativePath}: required workflows must pin Actions`,
     );
   }
-  for (const [, reference, versionComment] of actionUses) {
-    if (
-      !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/.test(reference) ||
-      !/^v\d+\.\d+\.\d+$/.test((versionComment ?? "").trim())
-    ) {
+  for (const reference of actionReferences) {
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/.test(reference)) {
       errors.push(
-        `${workflow.relativePath}: Action ${reference} must be pinned to a 40-character commit SHA with a version comment`,
+        `${workflow.relativePath}: Action ${reference} must be pinned to a 40-character commit SHA`,
       );
     }
   }
@@ -152,7 +167,7 @@ for (const filename of workflowFiles) {
 
   try {
     const document = parse(source);
-    workflows.set(relativePath, { filename, relativePath, source, document });
+    workflows.set(relativePath, { relativePath, document });
   } catch (error) {
     errors.push(`${relativePath}: invalid YAML: ${error.message}`);
   }
@@ -209,6 +224,18 @@ for (const check of manifest.checks ?? []) {
   if (!job) {
     errors.push(`${check.name}: ${check.workflow} has no job ${check.job}`);
     continue;
+  }
+  if (Object.hasOwn(job, "if")) {
+    errors.push(
+      `${check.name}: ${check.workflow} job ${check.job} must not use if to suppress or delay required execution`,
+    );
+  }
+  for (const [index, step] of (job.steps ?? []).entries()) {
+    if (step && Object.hasOwn(step, "if")) {
+      errors.push(
+        `${check.name}: ${check.workflow} job ${check.job} step ${index + 1} must not use if to suppress required execution`,
+      );
+    }
   }
 
   const actualName = renderJobName(job.name ?? check.job, check.matrix);

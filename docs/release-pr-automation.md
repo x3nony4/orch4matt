@@ -52,12 +52,12 @@ The existing `Changeset Check` workflow runs on `pull_request` with read-only
 permissions and exempts only `github-actions[bot]` pull requests from
 `changeset-release/` branches in this repository. Its job checks out the pull
 request merge commit with full history, computes the merge-base from the merge
-commit parents, and creates detached PR and merge-base worktrees. It installs
-frozen dependencies from the PR tree with lifecycle scripts disabled
-(`pnpm install --frozen-lockfile --ignore-scripts`), runs the PR checker, and
-writes no files. The exemption neither commits nor creates another changeset,
-so the version pull request cannot recursively trigger a new changeset or
-version update.
+commit parents, and creates detached PR and merge-base data worktrees. It
+installs frozen dependencies from the merge-tree checkout with lifecycle
+scripts disabled (`pnpm install --frozen-lockfile --ignore-scripts`), runs that
+tree's checker against both data roots, and writes no files. The exemption
+neither commits nor creates another changeset, so the version pull request
+cannot recursively trigger a new changeset or version update.
 
 ## Permissions and repository setting
 
@@ -108,11 +108,11 @@ secrets or write scopes, disables persisted checkout credentials, pins every
 Action to a full SHA, and disables dependency lifecycle scripts. Its job checks
 out the pull request merge commit with full history, computes the merge-base
 from the merge commit parents, creates detached PR and merge-base worktrees,
-installs frozen dependencies from the PR tree, and runs the PR checker. This
-makes workflow and checker changes observable on their own draft PR before
-merge while the token remains read-only and secret-free. The active quality
-workflow has the same read-only, secret-free boundary and leaves publication
-credentials unavailable.
+installs frozen dependencies in the merge-tree checkout, and runs that tree's
+checker against the PR and merge-base data roots. This makes workflow and
+checker changes observable on their own draft PR before merge while the token
+remains read-only and secret-free. The active quality workflow has the same
+read-only, secret-free boundary and leaves publication credentials unavailable.
 
 GitHub suppresses new workflow runs for events created by `GITHUB_TOKEN`. A
 version pull request created or updated by `changesets/action` can therefore

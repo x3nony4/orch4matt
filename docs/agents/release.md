@@ -77,16 +77,17 @@ secrets, cancels superseded runs, and disables persisted checkout credentials.
 The job checks out the pull request merge commit with full history, so workflow
 and checker changes can be observed before merge. It resolves the merge
 commit's two parents, computes their merge-base, and creates detached worktrees
-for the PR and merge-base trees. Dependencies install from the PR tree with
-`pnpm install --frozen-lockfile --ignore-scripts`, and the PR checker runs
-against those roots. Actions are pinned to full commit SHAs, and Node.js setup
-uses the exact repository pin directly.
+for the PR and merge-base data trees. Dependencies install from the checked-out
+merge tree with `pnpm install --frozen-lockfile --ignore-scripts`, and that
+merge tree's checker runs against the PR and merge-base roots. Actions are
+pinned to full commit SHAs, and Node.js setup uses the exact repository pin
+directly.
 
-The checker and its locked dependencies come from the PR tree, so the job
-executes untrusted pull request code. Lifecycle scripts are disabled, and that
-code runs only with read-only repository permissions, no secrets, and
-unpersisted checkout credentials. The checker reads both trees and never
-writes files.
+The checker and its locked dependencies come from the merge tree, which
+contains the untrusted pull request changes, so the job executes pull request
+code. Lifecycle scripts are disabled, and that code runs only with read-only
+repository permissions, no secrets, and unpersisted checkout credentials. The
+checker reads both data trees and never writes files.
 
 The check compares the merge-base and pull request trees and requires either a
 structurally valid `.changeset/*.md` record added or modified since the pull

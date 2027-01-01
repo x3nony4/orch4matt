@@ -80,7 +80,7 @@ async function createContractFixture(t, options = {}) {
       {
         checks: [
           {
-            name: options.checkName ?? "Required",
+            name: "Required",
             workflow: ".github/workflows/required.yml",
             job: options.manifestJob ?? "required",
           },
@@ -118,12 +118,16 @@ async function createContractFixture(t, options = {}) {
       "jobs:",
       "  required:",
       `    name: ${options.jobName ?? "Required"}`,
+      ...(options.jobIf ? [`    if: ${options.jobIf}`] : []),
       "    runs-on: ubuntu-latest",
       "    steps:",
       `      - uses: ${checkoutUses}`,
       "        with:",
       `          persist-credentials: ${persistCredentials}${checkoutRef}`,
-      `      - run: ${run}`,
+      ...(options.runStepIf
+        ? [`      - if: ${options.runStepIf}`, `        run: ${run}`]
+        : [`      - run: ${run}`]),
+      ...(options.additionalSteps ?? []),
       "",
     ].join("\n"),
   );
@@ -193,6 +197,32 @@ test("workflow contracts reject missing, post-merge, and misidentified checks", 
       assert.notEqual(result.status, 0);
       assert.match(result.stderr, /closed/);
       assert.match(result.stderr, /before merge/i);
+    },
+  );
+
+  await t.test(
+    "a required job restricted to post-merge push runs",
+    async (t) => {
+      const root = await createContractFixture(t, {
+        jobIf: "github.event_name == 'push'",
+      });
+      const result = runChecker(root);
+
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /if|conditional/i);
+    },
+  );
+
+  await t.test(
+    "a required step restricted to closed pull requests",
+    async (t) => {
+      const root = await createContractFixture(t, {
+        runStepIf: "github.event.action == 'closed'",
+      });
+      const result = runChecker(root);
+
+      assert.notEqual(result.status, 0);
+      assert.match(result.stderr, /if|conditional/i);
     },
   );
 
@@ -316,13 +346,21 @@ console.log("OLD_BASE_CHECKER");
   const pullRequestHead = git(["rev-parse", "HEAD"], repo);
 
   git(["switch", "main"], repo);
+  await writeFixtureFile(repo, "default-branch.txt", "main only\n");
+  git(["add", "--all"], repo);
+  git(["commit", "-m", "chore: advance default branch"], repo);
+  const advancedBase = git(["rev-parse", "HEAD"], repo);
   git(
     ["merge", "--no-ff", "pull-request", "-m", "test: build merge tree"],
     repo,
   );
   assert.equal(
     git(["rev-list", "--parents", "-n", "1", "HEAD"], repo),
-    `${git(["rev-parse", "HEAD"], repo)} ${oldBase} ${pullRequestHead}`,
+    `${git(["rev-parse", "HEAD"], repo)} ${advancedBase} ${pullRequestHead}`,
+  );
+  assert.equal(
+    await readFile(path.join(repo, "default-branch.txt"), "utf8"),
+    "main only\n",
   );
 
   const baseParent = git(["rev-parse", "--verify", "HEAD^1"], repo);
@@ -337,12 +375,21 @@ console.log("OLD_BASE_CHECKER");
     "scripts/versioning/metadata.mjs",
   ]) {
     const oldBaseBlob = git(["rev-parse", `${oldBase}:${relativePath}`], repo);
+    const baseParentBlob = git(
+      ["rev-parse", `${baseParent}:${relativePath}`],
+      repo,
+    );
     const prBlob = git(["rev-parse", `${prHead}:${relativePath}`], repo);
     const mergeTreeBlob = git(["rev-parse", `HEAD:${relativePath}`], repo);
     assert.notEqual(
       mergeTreeBlob,
       oldBaseBlob,
       `${relativePath} must differ from the old base`,
+    );
+    assert.notEqual(
+      mergeTreeBlob,
+      baseParentBlob,
+      `${relativePath} must differ from the pre-merge default branch`,
     );
     assert.equal(
       mergeTreeBlob,
@@ -366,7 +413,7 @@ console.log("OLD_BASE_CHECKER");
     /OLD_BASE_CHANGESET_SUPPORT/,
   );
 
-  nodeModulesLink = path.join(prRoot, "node_modules");
+  nodeModulesLink = path.join(repo, "node_modules");
   await symlink(
     path.join(worktreeRoot, "node_modules"),
     nodeModulesLink,
@@ -375,7 +422,7 @@ console.log("OLD_BASE_CHECKER");
   const currentResult = runProcess(
     process.execPath,
     ["scripts/versioning/check-pr.mjs"],
-    prRoot,
+    repo,
     {
       GITHUB_REPOSITORY: "x3nony4/orch4matt",
       PR_BODY: "",
@@ -394,7 +441,7 @@ console.log("OLD_BASE_CHECKER");
   assert.doesNotMatch(currentResult.stdout, /inherited/);
 });
 
-test("architecture and repository policy distinguish manifest intent from live protection", async () => {
+test("architecture and repository policy identify the manifest and changeset exemption", async () => {
   const [adr, policy] = await Promise.all([
     readFile(
       path.join(
@@ -408,16 +455,13 @@ test("architecture and repository policy distinguish manifest intent from live p
     readFile(path.join(worktreeRoot, "docs", "repository-policy.md"), "utf8"),
   ]);
 
-  assert.match(adr, /\.github\/required-checks\.json/);
-  assert.match(adr, /manifest records intent/i);
-  assert.match(adr, /live branch protection/i);
-  assert.match(adr, /internal contributor tooling/i);
-  assert.match(adr, /changeset/i);
+  assert.match(adr, /`\.github\/required-checks\.json`/);
+  assert.match(adr, /`skip-changeset`/);
+  assert.match(adr, /`pnpm workflows:rehearse`/);
 
-  assert.match(policy, /\.github\/required-checks\.json/);
-  assert.match(policy, /Contracts/);
-  assert.match(policy, /exact six required status checks are/i);
-  assert.match(policy, /does not change GitHub branch\s+protection/i);
+  assert.match(policy, /`\.github\/required-checks\.json`/);
+  assert.match(policy, /`Contracts`/);
+  assert.match(policy, /`pnpm workflows:rehearse`/);
 });
 
 test("workflow contracts reject unsafe required pull request checkouts", async (t) => {
@@ -443,9 +487,39 @@ test("workflow contracts reject unsafe required pull request checkouts", async (
     assert.match(result.stderr, /read-only|write/i);
   });
 
+  await t.test("broader read-all permissions", async (t) => {
+    const root = await createContractFixture(t, {
+      permissions: "read-all",
+    });
+    const result = runChecker(root);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /contents: read|only contents/i);
+  });
+
+  await t.test("an unrelated read permission scope", async (t) => {
+    const root = await createContractFixture(t, {
+      permissions: "checks: read",
+    });
+    const result = runChecker(root);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /contents: read|only contents/i);
+  });
+
   await t.test("a secret expression in a pull request workflow", async (t) => {
     const root = await createContractFixture(t, {
       run: "echo ${{ secrets.RELEASE_TOKEN }}",
+    });
+    const result = runChecker(root);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /secrets?/i);
+  });
+
+  await t.test("an index-style secret expression", async (t) => {
+    const root = await createContractFixture(t, {
+      run: "echo ${{ secrets['RELEASE_TOKEN'] }}",
     });
     const result = runChecker(root);
 
@@ -465,6 +539,28 @@ test("workflow contracts reject unsafe required pull request checkouts", async (
       assert.match(result.stderr, /40-character commit SHA/i);
     },
   );
+
+  await t.test("an unpinned Action in a flow-mapped step", async (t) => {
+    const root = await createContractFixture(t, {
+      additionalSteps: ["      - { uses: actions/upload-artifact@v4 }"],
+    });
+    const result = runChecker(root);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /actions\/upload-artifact@v4/);
+    assert.match(result.stderr, /40-character commit SHA/i);
+  });
+
+  await t.test("an unpinned Action in a folded scalar", async (t) => {
+    const root = await createContractFixture(t, {
+      additionalSteps: ["      - uses: >-", "          example/action@main"],
+    });
+    const result = runChecker(root);
+
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /example\/action@main/);
+    assert.match(result.stderr, /40-character commit SHA/i);
+  });
 
   await t.test("persisted checkout credentials", async (t) => {
     const root = await createContractFixture(t, {

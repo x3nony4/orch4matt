@@ -46,8 +46,9 @@ actual workflow YAML through the directly pinned `yaml` dependency; it does not
 rely on text matching to infer structure. The suite verifies that every
 manifest entry maps to the expected job in a `pull_request` workflow and
 rejects post-merge-only checks, the prohibited pull request target trigger,
-base-ref checkout overrides, write permissions, repository secrets, mutable
-Action tags, and persisted checkout credentials.
+conditional required jobs or steps, base-ref checkout overrides, permissions
+beyond `contents: read`, repository secrets, mutable Action references, and
+persisted checkout credentials.
 
 The Changeset Check contract is also exercised with real temporary Git
 repositories and a two-parent pull request merge commit. Detached worktrees

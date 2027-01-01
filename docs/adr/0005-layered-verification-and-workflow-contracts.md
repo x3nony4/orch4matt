@@ -38,14 +38,15 @@ set without forcing every pull request CI job to repeat the same work.
 4. **Give required checks a machine-readable source and structural tests.**
    Track required checks in `.github/required-checks.json`. A directly pinned
    development dependency on `yaml` validates workflow structure rather than
-   relying on text regular expressions. `workflows:rehearse` verifies that every
-   required check maps to a job produced by a `pull_request` workflow, rejects
-   `pull_request_target`, post-merge-only pull request events, and base-ref
-   overrides for those checks, and confirms that pull request checks execute
-   from the merge tree. Where a contract compares an old base with a pull
-   request, a real temporary Git fixture must prove that the checker and its
-   scripts come from the merge tree. The suite does not implement a GitHub
-   Actions runner emulator.
+   relying on text regular expressions. `pnpm workflows:rehearse` verifies that
+   every required check maps to a job produced by a `pull_request` workflow,
+   rejects `pull_request_target`, post-merge-only pull request events or
+   conditional required jobs and steps, broader-than-`contents` permissions,
+   and base-ref overrides for those checks, and confirms that pull request
+   checks execute from the merge tree. Where a contract compares an old base
+   with a pull request, a real temporary Git fixture must prove that the
+   checker and its scripts come from the merge tree. The suite does not
+   implement a GitHub Actions runner emulator.
 5. **Keep activation of a new required check separate.** The Contracts job
    becomes a required `main` check only after it has produced successful
    evidence and a separately authorized repository-settings change has been
