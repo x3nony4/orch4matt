@@ -14,6 +14,85 @@ from `x3nony4/orch4matt`, confirm it with the user before filing.
 - Explain the resolution with `gh issue comment <n> --body "..."` before
   running `gh issue close <n>`. Comment separately even if already closed.
 
+## Closing issues
+
+Editing an Issue body, creating a follow-up Issue, publishing a resolution
+comment, and closing an Issue are Issue writes that each require task
+authorization. They are not included in a general request to implement the
+ticket. Use the four states in the
+[completion guide](completion.md#report-states) for every acceptance item and
+verification result.
+
+Before closing an Issue:
+
+1. Recheck every acceptance item and its evidence. Do not infer a pass from
+   implementation alone. Check only items verified as **Pass**. Leave every
+   other checkbox unchecked.
+2. For each **Not applicable** item, append
+   `Not applicable: <reason>.` to the item and leave it unchecked. Do not use
+   this state for unfinished work.
+3. Keep an item with a **Fail** or **Not run** result unchecked. Keep the Issue
+   open unless the unfinished work is split into a follow-up Issue and linked
+   from the resolution evidence. Creating that follow-up is a separate
+   authorized Issue write; without an authorized follow-up link, keep the
+   original Issue open.
+4. After Issue-comment write authorization is granted, publish a separate
+   resolution comment that lists **Pass**, **Fail**, **Not run**, and
+   **Not applicable** results. Include concrete evidence for every nonempty
+   state, write `None` when a state has no items, and identify any follow-up
+   Issue. For every **Not run** result, state why it could not run and what
+   risk remains. Comment separately from closing, as required above.
+5. Read the Issue back after the checkbox and comment writes. Confirm that
+   every item that should be checked is checked, every Not applicable item has
+   its reason, every Not run item states its reason and residual risk, and no
+   Fail or Not run item lacks a linked follow-up Issue. If any check fails,
+   keep the Issue open and correct the record.
+6. Close the Issue only after the readback succeeds and closing is authorized.
+
+Use this resolution-comment shape:
+
+```markdown
+## Resolution
+
+- **Pass:** `<acceptance item>`: `<command, link, or observed evidence>`.
+- **Fail:** None.
+- **Not run:** None.
+- **Not applicable:** `<acceptance item>`: `<reason>`.
+```
+
+### Manual close walkthrough
+
+This walkthrough is a review procedure; it does not create a scratch Issue,
+edit checkbox state, publish a comment, or close anything.
+
+1. Review an eligible Issue with
+   `gh issue view <n> --json body,state,comments`. Suppose it has four
+   acceptance items: local checks pass, an environment-specific smoke test
+   cannot run here, release notes are unnecessary for an internal tooling
+   change, and no item failed.
+2. Arrange the unfinished work before closing. After follow-up Issue creation
+   is authorized, the smoke test is split into a linked follow-up Issue;
+   otherwise this step fails and the original Issue stays open. Recheck the
+   remaining evidence and confirm that no acceptance item has a **Fail**
+   result.
+3. After Issue-body write authorization is granted, check only the verified
+   **Pass** item. Leave the other boxes unchecked and append
+   `Not run: unavailable environment; residual risk: platform behavior remains unverified; follow-up #<n>.`
+   and
+   `Not applicable: internal tooling has no user-visible effect.` to their
+   respective items.
+4. After Issue-comment write authorization is granted, publish the separate
+   resolution comment. Its **Pass** section cites the exact check command and
+   result; **Fail** says `None`; **Not run** names the unavailable smoke test,
+   its residual risk, and the follow-up Issue; **Not applicable** gives the
+   release-note reason.
+5. Run `gh issue view <n> --json body,state,comments` again. Confirm that the
+   Pass box is checked, the Not applicable reason is present, the unchecked
+   Not run item states its reason and residual risk and links to its
+   follow-up, and the comment contains all four states. If not, stop without
+   closing.
+6. Only after the readback and separate close authorization, close the Issue.
+
 ## Claim before implementation
 
 GitHub Assignee is the ticket ownership record. When an Issue tracks the work,
