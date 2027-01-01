@@ -43,9 +43,14 @@ intent for the same seven live checks. `pnpm workflows:rehearse` parses the
 manifest and workflow YAML and rejects missing mappings, unsafe pull request
 triggers, conditional required execution, base-ref overrides, permissions
 beyond `contents: read`, secrets, and unpinned Actions. The `Contracts` job
-produced successful `pull_request` evidence on PR #21 before the separately
-authorized settings update added it to classic protection. The live API
-readback, not the manifest, remains authoritative for enforcement.
+produced successful `pull_request` evidence on PR #21 at head
+`e8ba6d856771a4d54f8ee6c1c80119762c16e3e9` in workflow run `53131400488`
+(job `164528517298`). PR #21 merged into `main` as
+`23a0a5c45610e582ceeb5873a948c34dc9ee65f7`. The separately authorized
+settings update was applied with `main` at
+`34c4155e46ae58000b1febdd07af68e3782c5b48` and read back on 2027-01-01 UTC.
+The live API readback, not the manifest, remains authoritative for
+enforcement.
 
 The repository workflow-permission settings confirmed by the same readback use
 a read-only default with `can_approve_pull_request_reviews` enabled. The latter
