@@ -64,22 +64,22 @@ version update.
 Repository readback on 2026-12-31 UTC showed:
 
 - Default GitHub Actions workflow permissions: `read`.
-- `can_approve_pull_request_reviews`: `false`.
+- `can_approve_pull_request_reviews`: `true`.
 - `allow_auto_merge`: `false`.
-- `main` branch protection: not configured.
+- Classic `main` branch protection: active with the six required checks,
+  including `Changeset Check`.
 
-The approved merge targets, proposed branch-protection payload, and required
-post-default-branch readback are recorded in the
+The active merge settings, branch-protection payload, and read-only
+verification steps are recorded in the
 [repository merge policy](repository-policy.md).
 
-Keep the repository default at read-only. This task does not change
-repository settings. After explicit special authorization, a maintainer must
-enable **Allow GitHub Actions to create and approve pull requests** in
-**Settings > Actions > General > Workflow permissions**. GitHub exposes that
+Keep the repository default at read-only. The required repository capability
+is enabled through **Allow GitHub Actions to create and approve pull requests**
+in **Settings > Actions > General > Workflow permissions**. GitHub exposes that
 setting as `can_approve_pull_request_reviews`.
 
-Enabling the repository capability is required because `GITHUB_TOKEN`-backed
-Actions cannot create or update pull requests without it. The capability is
+The repository capability is required because `GITHUB_TOKEN`-backed Actions
+cannot create or update pull requests without it. The capability is
 repository-wide, but the workflow still starts from read-only defaults and
 grants the version job only `contents: write` and `pull-requests: write`. The
 workflow does not call any review or approval API even though GitHub names the
@@ -92,8 +92,7 @@ gh api repos/x3nony4/orch4matt/actions/permissions/workflow
 ```
 
 Expected values are `"default_workflow_permissions":"read"` and
-`"can_approve_pull_request_reviews":true`. Until then, activation remains
-pending and the workflow cannot create or update its version pull request.
+`"can_approve_pull_request_reviews":true`.
 
 ## Isolation and trust boundary
 
@@ -154,8 +153,7 @@ authorized integration reaches `main`, perform these live rechecks:
 
 1. Reapply the readback in **Permissions and repository setting**. Confirm
    default permissions remain `read`, auto-merge remains disabled, and the
-   PR-creation setting is either still explicitly pending or enabled after
-   special authorization.
+   PR-creation setting remains enabled.
 2. Confirm `Version PR` appears in **Actions** and runs for the merge commit.
    With no pending changesets, the run should succeed, log that it found no
    changesets and no publish script, and create no branch or empty pull
@@ -186,10 +184,9 @@ authorized integration reaches `main`, perform these live rechecks:
   change, repeated trigger, and post-merge states, but it does not call GitHub
   APIs, run the `changesets/action` JavaScript bundle, or change repository
   settings.
-- A live workflow run and pull request creation could not be verified on this
-  branch because the workflow is not yet on `main` and
-  `can_approve_pull_request_reviews` is still `false`. No workflow run or pull
-  request was fabricated to claim coverage.
+- Default-branch activation and a real-token workflow run remain post-merge
+  verification. The isolated rehearsal does not claim that live pull request
+  creation or update has run.
 - `GITHUB_TOKEN`-created pull requests do not automatically trigger downstream
   workflows. The manual close/reopen step is the supported recovery without a
   broader personal access token.

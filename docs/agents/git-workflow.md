@@ -73,14 +73,20 @@ stop and ask before switching, stashing, or moving changes.
 - Keep a task branch current only when the task requires it. Integrate the
   current target branch before handoff when repository instructions require
   it, then rerun affected verification.
+- Topic branches may contain temporary merge commits created to integrate
+  concurrent or shared work before handoff. Those commits remain source-branch
+  history and are collapsed when the pull request is Squash Merged. Do not
+  rebase or otherwise rewrite the branch merely to remove them.
 - Resolve conflicts with the owner of the affected files. Preserve both valid
   intents and stop if an unrelated user change would be lost.
 - Push and merge are separate side effects: pushing needs task authorization,
   while merging or changing protected branch state needs special
   authorization.
-- Use Squash Merge only. It keeps one traceable change per pull request on a
-  linear `main`, at the cost of collapsing intermediate commits and their
-  individual authorship. Summarize important context in the PR body.
+- Use Squash Merge only when merging a pull request into `main`. The validated
+  pull request title becomes the main-branch commit title. Squash Merge keeps
+  one traceable change per pull request, at the cost of collapsing intermediate
+  commits, temporary integration merge commits, and their individual
+  authorship. Summarize important context in the PR body.
 - After any merge, rebase, or conflict resolution, inspect the combined diff
   and rerun the unified check. The integration owner reports the combined
   result.

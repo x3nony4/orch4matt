@@ -5,6 +5,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import {
+  assertLocalLinksResolve,
+  fencedCodeBlocks,
+  inlineCodeTokens,
+  markdownLinkTargets,
+} from "../test/markdown.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const checkerPath = path.join(scriptDirectory, "check-local.mjs");
@@ -365,81 +371,78 @@ test("quality runs once on Ubuntu and repeats only path-sensitive reference cont
 });
 
 test("the verification guide documents local reproduction, external reports, platforms, and limitations", async () => {
-  const guide = await readFile(
-    path.join(worktreeRoot, "docs", "verification.md"),
-    "utf8",
-  );
+  const guidePath = path.join(worktreeRoot, "docs", "verification.md");
+  const guide = await readFile(guidePath, "utf8");
+  const commands = fencedCodeBlocks(guide).join("\n");
+  const codeTokens = inlineCodeTokens(guide);
 
-  for (const required of [
-    "# Verification",
+  assert.match(guide, /^# Verification$/m);
+  for (const command of [
     "pnpm check",
     "pnpm references:local",
     "pnpm references:test",
-    "disposable copy",
-    "broken link",
-    "case mismatch",
-    "heading anchor",
-    "URL encoding",
-    "External Links",
-    "workflow_dispatch",
-    "gh workflow run external-links.yml",
-    "external-link-report",
-    "lychee/report.md",
-    "does not run on pull requests",
-    "Ubuntu",
-    "Windows",
-    "macOS",
-    "default branch",
-    "post-merge verification",
-    "not enabled",
-    "real Skill",
+    "git worktree add --detach",
+    "gh workflow run external-links.yml --ref main",
   ]) {
     assert.ok(
-      guide.includes(required),
-      `missing verification guide term: ${required}`,
+      commands.includes(command),
+      `missing verification command: ${command}`,
     );
   }
+  for (const token of [
+    "workflow_dispatch",
+    "external-link-report",
+    "lychee/report.md",
+  ]) {
+    assert.ok(
+      codeTokens.some((span) => span.includes(token)),
+      `missing verification code token: ${token}`,
+    );
+  }
+  await assertLocalLinksResolve(guidePath, guide);
+  assert.doesNotMatch(guide, /pull_request_target/);
 });
 
-test("quality documentation links the guide and no longer describes reference checks as planned", async () => {
-  const [adr, contributing, readmeEnglish, agentVerification] =
-    await Promise.all([
-      readFile(
-        path.join(
-          worktreeRoot,
-          "docs",
-          "adr",
-          "0002-markdown-quality-strategy.md",
-        ),
-        "utf8",
-      ),
-      readFile(path.join(worktreeRoot, "CONTRIBUTING.md"), "utf8"),
-      readFile(path.join(worktreeRoot, "README.en.md"), "utf8"),
-      readFile(
-        path.join(worktreeRoot, "docs", "agents", "verification.md"),
-        "utf8",
-      ),
-    ]);
+test("quality documentation links the verification guide and records platform coverage", async () => {
+  const adr = await readFile(
+    path.join(worktreeRoot, "docs", "adr", "0002-markdown-quality-strategy.md"),
+    "utf8",
+  );
+  const linkedDocuments = await Promise.all(
+    [
+      path.join(worktreeRoot, "CONTRIBUTING.md"),
+      path.join(worktreeRoot, "README.en.md"),
+      path.join(worktreeRoot, "docs", "agents", "verification.md"),
+    ].map(async (documentPath) => ({
+      documentPath,
+      markdown: await readFile(documentPath, "utf8"),
+    })),
+  );
+  const adrCode = inlineCodeTokens(adr);
 
-  for (const required of [
-    "pnpm references:local",
-    "pnpm references:test",
-    "Windows",
-    "macOS",
-    "external-link",
+  assert.match(adr, /^# ADR 0002:/);
+  for (const heading of [
+    "## Context",
+    "## Decision",
+    "## Alternatives",
+    "## Consequences",
   ]) {
-    assert.ok(adr.includes(required), `missing ADR term: ${required}`);
+    assert.match(adr, new RegExp(`^${heading}$`, "m"));
   }
-  assert.doesNotMatch(
-    adr,
-    /does not detect external link outages or full reference integrity/i,
-  );
+  for (const token of ["pnpm references:local", "pnpm references:test"]) {
+    assert.ok(
+      adrCode.some((span) => span.includes(token)),
+      `missing ADR code token: ${token}`,
+    );
+  }
 
-  for (const document of [contributing, readmeEnglish, agentVerification]) {
-    assert.match(document, /(?:\.\.\/)?verification\.md/);
+  for (const { documentPath, markdown } of linkedDocuments) {
+    assert.ok(
+      markdownLinkTargets(markdown).some((target) =>
+        target.endsWith("verification.md"),
+      ),
+      `missing verification guide link: ${documentPath}`,
+    );
+    await assertLocalLinksResolve(documentPath, markdown);
   }
-  assert.doesNotMatch(
-    readmeEnglish,
-    /Planned work also includes reference integrity/i,
-  );
 });

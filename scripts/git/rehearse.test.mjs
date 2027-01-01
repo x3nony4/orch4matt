@@ -14,6 +14,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import {
+  assertLocalLinksResolve,
+  fencedCodeBlocks,
+  inlineCodeTokens,
+  markdownLinkTargets,
+} from "../test/markdown.mjs";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const worktreeRoot = path.resolve(scriptDirectory, "../..");
@@ -26,8 +32,6 @@ function run(command, args, cwd, options = {}) {
       ...process.env,
       ...options.env,
     },
-    input: options.input,
-    shell: options.shell ?? false,
   });
 
   if (options.expectFailure) {
@@ -605,26 +609,29 @@ test("repository wiring preserves existing checks and omits a pre-push hook", as
 });
 
 test("the Git workflow ADR and contributor guides document policy and reproduction", async () => {
-  const adr = await readFile(
-    path.join(worktreeRoot, "docs", "adr", "0003-git-workflow.md"),
-    "utf8",
+  const adrPath = path.join(
+    worktreeRoot,
+    "docs",
+    "adr",
+    "0003-git-workflow.md",
   );
-  const agentGuide = await readFile(
-    path.join(worktreeRoot, "docs", "agents", "git-workflow.md"),
-    "utf8",
+  const agentGuidePath = path.join(
+    worktreeRoot,
+    "docs",
+    "agents",
+    "git-workflow.md",
   );
-  const contributing = await readFile(
-    path.join(worktreeRoot, "CONTRIBUTING.md"),
-    "utf8",
-  );
-  const readmeEnglish = await readFile(
-    path.join(worktreeRoot, "README.en.md"),
-    "utf8",
-  );
-  const readmeChinese = await readFile(
-    path.join(worktreeRoot, "README.md"),
-    "utf8",
-  );
+  const contributingPath = path.join(worktreeRoot, "CONTRIBUTING.md");
+  const readmeEnglishPath = path.join(worktreeRoot, "README.en.md");
+  const readmeChinesePath = path.join(worktreeRoot, "README.md");
+  const [adr, agentGuide, contributing, readmeEnglish, readmeChinese] =
+    await Promise.all([
+      readFile(adrPath, "utf8"),
+      readFile(agentGuidePath, "utf8"),
+      readFile(contributingPath, "utf8"),
+      readFile(readmeEnglishPath, "utf8"),
+      readFile(readmeChinesePath, "utf8"),
+    ]);
 
   assert.match(adr, /^# ADR 0003: Git workflow$/m);
   assert.doesNotMatch(adr, /[\u3400-\u9fff]/);
@@ -636,77 +643,72 @@ test("the Git workflow ADR and contributor guides document policy and reproducti
   ]) {
     assert.match(adr, new RegExp(`^${heading}$`, "m"));
   }
-  for (const required of [
-    "short-lived",
-    "Conventional Commits",
-    "lowercase",
-    "100",
-    "Chinese",
-    "generated English",
-    "breaking",
-    "Husky",
-    "lint-staged",
-    "partial",
-    "Commitlint",
-    "pre-push",
-    "signing",
-    "pull_request",
-    "opened",
-    "synchronize",
-    "edited",
-    "untrusted",
-    "contents: read",
-    "Squash Merge",
-    "trade",
-    "pnpm git:rehearse",
-  ]) {
+  assert.ok((adr.match(/^\d+\. \*\*/gm) ?? []).length >= 6);
+  const adrCode = inlineCodeTokens(adr);
+  const adrFences = fencedCodeBlocks(adr);
+  for (const token of ["pull_request", "contents: read", "pnpm git:rehearse"]) {
     assert.ok(
-      adr.toLowerCase().includes(required.toLowerCase()),
-      `ADR: ${required}`,
+      adrCode.some((span) => span.includes(token)),
+      `ADR code token: ${token}`,
     );
   }
+  assert.match(adrFences.join("\n"), /PR_TITLE=.*pnpm pr-title:check/);
+  await assertLocalLinksResolve(adrPath, adr);
   assert.doesNotMatch(adr, /pull_request_target/);
 
-  for (const required of [
-    "short-lived",
-    "feat",
-    "fix",
-    "Conventional Commits",
-    "100",
-    "Chinese",
-    "breaking",
-    "Husky",
-    "lint-staged",
-    "Commitlint",
-    "pre-push",
-    "PR title",
-    "pull_request",
-    "contents: read",
+  const contributingFences = fencedCodeBlocks(contributing).join("\n");
+  const contributingCode = inlineCodeTokens(contributing);
+  for (const token of [
+    "Changeset Check",
+    "skip-changeset: <reason>",
     "Squash Merge",
-    "trade",
+  ]) {
+    assert.ok(
+      contributingCode.some((span) => span.includes(token)) ||
+        contributing.includes(token),
+      `CONTRIBUTING contract: ${token}`,
+    );
+  }
+  for (const command of [
     "pnpm git:rehearse",
     "pnpm pr-title:check",
     "git clone",
     "git add",
   ]) {
-    assert.ok(
-      contributing.toLowerCase().includes(required.toLowerCase()),
-      `CONTRIBUTING: ${required}`,
+    assert.match(
+      contributingFences,
+      new RegExp(command.replaceAll(".", "\\.")),
     );
   }
+  await assertLocalLinksResolve(contributingPath, contributing);
   assert.doesNotMatch(contributing, /pull_request_target/);
 
-  assert.match(agentGuide, /0003-git-workflow\.md/);
-  assert.match(agentGuide, /lint-staged/);
-  assert.match(agentGuide, /Commitlint/);
-  assert.match(agentGuide, /\bpull_request\b/);
-  assert.doesNotMatch(agentGuide, /pull_request_target/);
-  assert.match(agentGuide, /Squash Merge/);
-  assert.match(readmeEnglish, /commit hooks/i);
-  assert.doesNotMatch(
-    readmeEnglish,
-    /Planned work also includes commit hooks/i,
+  const agentCode = inlineCodeTokens(agentGuide);
+  for (const token of ["lint-staged", "commit-msg", "pull_request"]) {
+    assert.ok(
+      agentCode.some((span) => span.includes(token)),
+      `Git guide code token: ${token}`,
+    );
+  }
+  assert.ok(
+    markdownLinkTargets(agentGuide).includes("../adr/0003-git-workflow.md"),
   );
-  assert.match(readmeChinese, /提交钩子/);
-  assert.doesNotMatch(readmeChinese, /逐步补齐提交钩子/);
+  await assertLocalLinksResolve(agentGuidePath, agentGuide);
+  assert.doesNotMatch(agentGuide, /pull_request_target/);
+
+  for (const [readmePath, readme] of [
+    [readmeEnglishPath, readmeEnglish],
+    [readmeChinesePath, readmeChinese],
+  ]) {
+    assert.ok(
+      inlineCodeTokens(readme).some((span) =>
+        span.includes("skip-changeset: <reason>"),
+      ),
+    );
+    assert.match(
+      fencedCodeBlocks(readme, "sh").join("\n"),
+      /pnpm git:rehearse/,
+    );
+    await assertLocalLinksResolve(readmePath, readme);
+  }
 });

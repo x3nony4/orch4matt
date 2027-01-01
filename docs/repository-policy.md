@@ -1,55 +1,52 @@
 # Repository merge policy
 
-This guide records the approved target for repository merge settings and
-`main` branch protection. Applying the settings requires separate special
-authorization; this page does not imply that they are already active.
+This guide records the authorized merge settings and active branch protection
+for `main`, confirmed by a live read-only GitHub inspection on 2026-12-31 UTC.
+Settings changes still require separate special authorization and a fresh
+readback before this record is updated again.
 
 ## Merge settings
 
-Use these repository settings together:
+The active repository settings allow only Squash Merge:
 
-- Only Squash Merge: `allow_squash_merge: true`,
-  `allow_merge_commit: false`, and `allow_rebase_merge: false`.
-- Use the pull request title for the squash title:
+- `allow_squash_merge: true`, `allow_merge_commit: false`, and
+  `allow_rebase_merge: false`.
+- The squash commit title uses the pull request title:
   `squash_merge_commit_title: "PR_TITLE"`.
-- Delete the source branch after merge: `delete_branch_on_merge: true`.
-- Disable auto-merge: `allow_auto_merge: false`.
-- Do not grant a user, team, role, or GitHub App a protection bypass. Keep
-  `enforce_admins: true`; automation may run checks or update dedicated
-  branches, but it must not approve, merge, or bypass protection.
+- The source branch is deleted after merge: `delete_branch_on_merge: true`.
+- Auto-merge is disabled: `allow_auto_merge: false`.
+- No user, team, role, or GitHub App has a protection bypass.
+  `enforce_admins: true` applies the rule to administrators and custom roles.
 
 ## Branch protection
 
-Protect `main` with pull requests, passing required checks, and resolved
-discussions. Require `required_approving_review_count: 0`,
-`required_conversation_resolution: true`, and
-`required_linear_history: true`. Block force pushes with
-`allow_force_pushes: false` and branch deletion with
-`allow_deletions: false`. Do not require code-owner approval, approval of the
-most recent push, commit signatures, or a merge queue.
+The active classic branch-protection rule targets `main` and applies to one
+branch. It requires pull requests, passing status checks, and resolved
+conversations. `required_approving_review_count` is `0`,
+`required_conversation_resolution` is `true`, and `required_linear_history` is
+`true`. Force pushes and branch deletion are both disabled. Code-owner review,
+approval of the most recent push, commit signatures, a merge queue, and bypass
+actors are not enabled.
 
-At initial readback on 2026-12-31 UTC, PR #15 has successful runs for these
-five check names:
+The exact six required status checks are:
 
 - `PR title`
 - `Quality checks (Ubuntu)`
 - `Reference paths (ubuntu-latest)`
 - `Reference paths (windows-latest)`
 - `Reference paths (macos-latest)`
+- `Changeset Check`
 
-`Changeset Check` is not required until it has a successful `pull_request`
-run on PR #15. For that infrastructure PR, the existing
-`scripts/versioning/check-pr.mjs` parser accepts a non-empty line of the form
-`skip-changeset: <reason>` in the PR body. Add that line only through a
-separately authorized PR edit, and then add the exact check name only through
-a separately authorized protection update.
+The repository workflow-permission settings confirmed by the same readback use
+a read-only default with `can_approve_pull_request_reviews` enabled. The latter
+allows the job-scoped `GITHUB_TOKEN` in the version-PR workflow to create or
+update its single pull request; no workflow approves, merges, or releases
+automatically.
 
-## Proposed branch-protection payload
+## Branch-protection payload
 
-Apply this JSON with
-`gh api --method PUT repos/x3nony4/orch4matt/branches/main/protection --input <file>`
-only after explicit special authorization. The check names come from
-successful runs on PR #15; do not substitute workflow names.
+This payload matches the active classic protection's required checks and
+policy fields:
 
 ```json
 {
@@ -60,7 +57,8 @@ successful runs on PR #15; do not substitute workflow names.
       "Quality checks (Ubuntu)",
       "Reference paths (ubuntu-latest)",
       "Reference paths (windows-latest)",
-      "Reference paths (macos-latest)"
+      "Reference paths (macos-latest)",
+      "Changeset Check"
     ]
   },
   "enforce_admins": true,
@@ -81,7 +79,7 @@ successful runs on PR #15; do not substitute workflow names.
 }
 ```
 
-The matching repository merge settings payload is:
+The matching repository merge-settings payload is:
 
 ```json
 {
@@ -94,18 +92,24 @@ The matching repository merge settings payload is:
 }
 ```
 
-## Post-default-branch rechecks
+## Read-only verification
 
-After an authorized settings change or integration merge, read back repository
-metadata, branch protection, and rulesets from GitHub. Confirm every
-setting above, confirm no bypass actor or auto-merge was added, and do not
-mark the change active until the returned values match.
+Use read-only API calls for settings that require authentication:
 
-After the changeset workflow reaches the default branch, update a pull request
-through `opened`, `synchronize`, `reopened`, or `edited` and confirm its
-`pull_request` run appears and passes. Confirm an internal pull request with a
-reasoned `skip-changeset: <reason>` body line produces a successful result.
-Then re-read the exact check name before adding `Changeset Check` to required
-checks. Exercise a failing check and an unresolved conversation through a
-non-merging merge-box or protection-inspection check where possible; never
-merge to prove enforcement.
+```sh
+gh api repos/x3nony4/orch4matt
+gh api repos/x3nony4/orch4matt/actions/permissions/workflow
+gh api repos/x3nony4/orch4matt/branches/main/protection
+```
+
+Confirm the repository returns the six merge values, workflow permissions
+return `"default_workflow_permissions":"read"` with
+`"can_approve_pull_request_reviews":true`, and branch protection returns the
+same six required contexts and boolean values. Also confirm no bypass actor,
+auto-merge, or ruleset overrides the classic rule.
+
+After any separately authorized settings change, read those endpoints again
+before updating this page. To validate a workflow change without merging, use a
+draft pull request or the merge box to inspect failing checks and unresolved
+conversations. Never merge or alter protected settings merely to prove
+enforcement.
