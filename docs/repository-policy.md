@@ -37,6 +37,16 @@ The exact six required status checks are:
 - `Reference paths (macos-latest)`
 - `Changeset Check`
 
+The machine-readable `.github/required-checks.json` manifest records repository
+intent for those six live checks plus `Contracts`. `pnpm workflows:rehearse`
+parses the manifest and workflow YAML and rejects missing mappings, unsafe pull
+request triggers, conditional required execution, base-ref overrides,
+permissions beyond `contents: read`, secrets, and unpinned Actions. Adding
+`Contracts` to that manifest does not change GitHub branch protection: `main`
+remains protected by the exact six live checks until a separately authorized
+settings update is made and read back. The `Contracts` job runs on ordinary
+pull requests so it can produce evidence before that decision.
+
 The repository workflow-permission settings confirmed by the same readback use
 a read-only default with `can_approve_pull_request_reviews` enabled. The latter
 allows the job-scoped `GITHUB_TOKEN` in the version-PR workflow to create or
@@ -106,7 +116,9 @@ Confirm the repository returns the six merge values, workflow permissions
 return `"default_workflow_permissions":"read"` with
 `"can_approve_pull_request_reviews":true`, and branch protection returns the
 same six required contexts and boolean values. Also confirm no bypass actor,
-auto-merge, or ruleset overrides the classic rule.
+auto-merge, or ruleset overrides the classic rule. Validate the checked-in
+intent locally with `pnpm workflows:rehearse`; that command does not call
+GitHub or apply branch-protection changes.
 
 After any separately authorized settings change, read those endpoints again
 before updating this page. To validate a workflow change without merging, use a

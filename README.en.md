@@ -9,8 +9,9 @@ orch4matt is an engineering workflow orchestration tool for Matt Pocock Skills. 
 - A single private package and the MIT license, preventing accidental publication to npm.
 - Exact Node.js and pnpm versions plus a reproducible dependency lockfile.
 - Cross-platform conventions for text, Markdown, binary assets, and local outputs.
-- An offline-repeatable Markdown quality gate with local reference integrity
-  and an Ubuntu CI entry point.
+- Offline-repeatable verification layers: fast read-only `pnpm check`,
+  behavior-contract `pnpm rehearse`, complete `pnpm verify`, a Contracts job,
+  and a three-platform reference matrix.
 - Husky and lint-staged commit hooks that preserve partially staged work,
   Commitlint message validation, and read-only PR title checks.
 - A read-only `Changeset Check` that requires a PR-scoped valid
@@ -50,15 +51,24 @@ Future work will deliver Agent Skills as the unit of distribution, bringing engi
 
 ### Quality checks
 
-After installing dependencies, run the read-only gate from the repository root:
+After installing dependencies, run the fast, offline, read-only quality gate
+from the repository root:
 
 ```sh
 pnpm check
 ```
 
 It runs Prettier format checking, markdownlint document checking, and the
-offline local reference check, matching the entry point GitHub Actions runs on
-Ubuntu. The steps are also available separately:
+offline local reference check, matching the `Quality` CI job. Use
+`pnpm rehearse` for Git, version, release, and workflow contracts. Before
+handoff, `pnpm verify` composes `check`, `rehearse`, and `references:test`:
+
+```sh
+pnpm rehearse
+pnpm verify
+```
+
+Every focused entry point remains directly callable:
 
 ```sh
 pnpm format       # write formatting fixes
@@ -69,14 +79,20 @@ pnpm fix          # run format followed by lint:fix
 pnpm references:local # check local files, paths, and heading anchors
 pnpm references:test  # run path-sensitive reference contracts
 pnpm git:rehearse     # rehearse commit hooks and PR title checks in clones
+pnpm version:rehearse # rehearse version preparation and metadata contracts
+pnpm version:verify   # check version metadata drift
+pnpm release:rehearse # rehearse the manual release contract
+pnpm workflows:rehearse # validate required-check and workflow YAML contracts
 ```
 
-The same check runs on pull request updates and pushes to `main`; superseded
-pull request runs are cancelled. See the
-[Markdown quality strategy](docs/adr/0002-markdown-quality-strategy.md) for
-the full policy and the
-[verification guide](docs/verification.md) for local failure reproduction,
-cross-platform coverage, and the separate weekly/manual external-link report.
+Quality, Contracts, and the three-platform reference matrix run on pull request
+updates and pushes to `main`; their responsibilities do not overlap, and
+superseded pull request runs are cancelled. See the
+[Markdown quality strategy](docs/adr/0002-markdown-quality-strategy.md) and
+[layered verification ADR](docs/adr/0005-layered-verification-and-workflow-contracts.md)
+for the full policy. The [verification guide](docs/verification.md) covers
+local failure reproduction, workflow contracts, cross-platform coverage, and
+the separate weekly/manual external-link report.
 See the [Git workflow ADR](docs/adr/0003-git-workflow.md) for branch, commit,
 PR title, and Squash Merge rules.
 

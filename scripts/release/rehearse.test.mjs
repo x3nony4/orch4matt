@@ -588,6 +588,9 @@ test("manual release workflow is dispatch-only, least-privileged, and pinned", a
     path.join(worktreeRoot, ".github", "workflows", "release.yml"),
     "utf8",
   );
+  const packageJson = JSON.parse(
+    await readFile(path.join(worktreeRoot, "package.json"), "utf8"),
+  );
 
   assert.match(workflow, /^name: Manual Release$/m);
   assert.match(workflow, /^on:\n  workflow_dispatch:$/m);
@@ -611,6 +614,14 @@ test("manual release workflow is dispatch-only, least-privileged, and pinned", a
 
   assert.match(validateJob, /^    permissions:\n      contents: read$/m);
   assert.doesNotMatch(validateJob, /contents: write/);
+  assert.match(validateJob, /run: pnpm release:rehearse/);
+  assert.doesNotMatch(validateJob, /node --test scripts\/release/);
+  assert.match(validateJob, /^          cache: true$/m);
+  assert.match(validateJob, /^          install: false$/m);
+  assert.equal(
+    packageJson.scripts["release:rehearse"],
+    "node --test scripts/release/rehearse.test.mjs",
+  );
   assert.match(publishJob, /^    needs: validate$/m);
   assert.match(publishJob, /inputs\.dry_run == false/);
   assert.match(publishJob, /^    permissions:\n      contents: write$/m);
@@ -647,6 +658,14 @@ test("manual release workflow is dispatch-only, least-privileged, and pinned", a
     assert.match(reference, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{40}$/);
     assert.match(comment ?? "", /^v\d+\.\d+\.\d+$/);
   }
+  assert.ok(
+    uses.some(([, reference]) =>
+      reference.startsWith(
+        "pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1",
+      ),
+    ),
+    "manual release should use pnpm to invoke the shared rehearsal command",
+  );
 
   assert.doesNotMatch(workflow, /\b(?:npm|pnpm|yarn)\s+publish\b/i);
 });

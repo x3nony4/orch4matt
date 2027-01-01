@@ -111,17 +111,34 @@ pull request; briefly explain the scope and motivation in the PR.
 ## Quality checks
 
 Install dependencies as described in the
-[development environment](README.en.md#development-environment), then run
-`pnpm check` before committing. This read-only command reproduces the Prettier
-formatting, markdownlint, and offline local reference checks run by GitHub
-Actions. Use `pnpm format`, `pnpm lint:fix`, or `pnpm fix` to apply fixes; use
-`pnpm format:check`, `pnpm lint`, or `pnpm references:local` to run individual
-checks. Use `pnpm references:test` for the path-sensitive contract suite. See
-the [verification guide](docs/verification.md) for failure reproduction,
-cross-platform coverage, and the separate weekly/manual external-link report,
-and the [quality strategy](docs/adr/0002-markdown-quality-strategy.md) for the
-check boundaries. `pnpm git:rehearse` verifies the commit hooks, partial
-staging, message grammar, and PR title checker in disposable clones.
+[development environment](README.en.md#development-environment). Run
+`pnpm check` while iterating for the fast, offline, read-only Prettier,
+markdownlint, and local reference gate. That is the exact `Quality` CI job.
+
+Run `pnpm rehearse` to aggregate the Git, version, release, and workflow
+contract rehearsals that form the `Contracts` CI job. The existing focused
+commands remain available:
+
+```sh
+pnpm git:rehearse
+pnpm version:rehearse
+pnpm version:verify
+pnpm release:rehearse
+pnpm workflows:rehearse
+```
+
+Run `pnpm verify` before handoff for the complete local set: `check`,
+`rehearse`, and `references:test`. The `Reference paths` matrix runs
+`pnpm references:test` on Ubuntu, Windows, and macOS; the jobs do not repeat
+each other's suites. Use `pnpm format`, `pnpm lint:fix`, or `pnpm fix` to apply
+document fixes, and `pnpm format:check`, `pnpm lint`, or `pnpm references:local`
+for individual document checks. See the
+[verification guide](docs/verification.md) for layer responsibilities,
+workflow contract guarantees, failure reproduction, cross-platform coverage,
+and the separate weekly/manual external-link report. The
+[quality strategy](docs/adr/0002-markdown-quality-strategy.md) and
+[layered verification ADR](docs/adr/0005-layered-verification-and-workflow-contracts.md)
+record the boundaries and tradeoffs.
 
 ## Pull requests
 

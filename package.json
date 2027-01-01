@@ -16,7 +16,8 @@
     "lint-staged": "17.7.1",
     "markdownlint-cli2": "0.25.0",
     "prettier": "3.10.3",
-    "remark": "15.0.1"
+    "remark": "15.0.1",
+    "yaml": "2.9.1"
   },
   "engines": {
     "node": "26.15.1"
@@ -36,9 +37,13 @@
     "pr-title:check": "node scripts/git/check-pr-title.mjs",
     "references:local": "node scripts/references/check-local.mjs",
     "references:test": "node --test scripts/references/check-local.test.mjs",
+    "rehearse": "pnpm git:rehearse && pnpm version:rehearse && pnpm version:verify && pnpm release:rehearse && pnpm workflows:rehearse",
+    "release:rehearse": "node --test scripts/release/rehearse.test.mjs",
+    "verify": "pnpm check && pnpm rehearse && pnpm references:test",
     "version:prepare": "node scripts/versioning/prepare.mjs",
     "version:rehearse": "node --test scripts/versioning/rehearse.test.mjs",
-    "version:verify": "node scripts/versioning/verify.mjs"
+    "version:verify": "node scripts/versioning/verify.mjs",
+    "workflows:rehearse": "node --test scripts/workflows/rehearse.test.mjs"
   },
   "type": "module"
 }

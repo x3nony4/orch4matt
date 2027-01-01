@@ -52,6 +52,9 @@ Use these guides on demand:
   toolchain boundaries.
 - [Markdown quality strategy ADR](docs/adr/0002-markdown-quality-strategy.md):
   unified local and CI checks, rule layering, and platform validation.
+- [Layered verification and workflow contracts ADR](docs/adr/0005-layered-verification-and-workflow-contracts.md):
+  `check`, `rehearse`, and `verify` boundaries, required-check intent, and
+  workflow guarantees.
 
 The existing Matt Skills guidance remains authoritative for its subject:
 

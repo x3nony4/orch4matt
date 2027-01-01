@@ -522,12 +522,7 @@ test("repository wiring exposes separate entry points and a pinned read-only PR 
   assert.equal(installCommands.length, 1);
   assert.match(installCommands[0][0], /--frozen-lockfile/);
   assert.match(installCommands[0][0], /--ignore-scripts/);
-  assert.equal(
-    workflow.match(
-      /working-directory: \$\{\{ runner\.temp \}\}\/changeset-check\/pr/g,
-    )?.length,
-    2,
-  );
+  assert.doesNotMatch(workflow, /working-directory:/);
   assert.match(workflow, /run: node scripts\/versioning\/check-pr\.mjs/);
   assert.match(
     workflow,

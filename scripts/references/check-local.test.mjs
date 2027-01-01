@@ -337,24 +337,40 @@ test("the external-link workflow is scheduled or manual, pinned, and publishes a
   assert.match(workflow, /path: lychee\/report\.md/);
 });
 
-test("quality runs once on Ubuntu and repeats only path-sensitive reference contracts across platforms", async () => {
+test("quality, contracts, and reference checks run once in their assigned jobs", async () => {
   const workflow = await readFile(
     path.join(worktreeRoot, ".github", "workflows", "quality.yml"),
     "utf8",
   );
   const qualityStart = workflow.indexOf("\n  quality:\n");
+  const contractsStart = workflow.indexOf("\n  contracts:\n");
   const referencesStart = workflow.indexOf("\n  references:\n");
 
   assert.ok(qualityStart >= 0, "quality job is missing");
-  assert.ok(referencesStart > qualityStart, "references job is missing");
+  assert.ok(contractsStart > qualityStart, "contracts job is missing");
+  assert.ok(referencesStart > contractsStart, "references job is missing");
 
-  const qualityJob = workflow.slice(qualityStart, referencesStart);
+  const qualityJob = workflow.slice(qualityStart, contractsStart);
+  const contractsJob = workflow.slice(contractsStart, referencesStart);
   const referencesJob = workflow.slice(referencesStart);
 
   assert.match(qualityJob, /runs-on: ubuntu-latest/);
   assert.match(qualityJob, /run: pnpm check/);
+  assert.doesNotMatch(
+    qualityJob,
+    /pnpm (?:git:rehearse|version:rehearse|release:rehearse|workflows:rehearse|rehearse|references:test)\b/,
+  );
   assert.doesNotMatch(qualityJob, /matrix|windows|macos/);
   assert.equal(workflow.match(/run: pnpm check/g)?.length, 1);
+
+  assert.match(contractsJob, /name: Contracts/);
+  assert.match(contractsJob, /runs-on: ubuntu-latest/);
+  assert.match(contractsJob, /run: pnpm rehearse/);
+  assert.doesNotMatch(
+    contractsJob,
+    /pnpm (?:check|references:test|git:rehearse|version:rehearse|release:rehearse|workflows:rehearse)\b/,
+  );
+  assert.equal(workflow.match(/run: pnpm rehearse/g)?.length, 1);
 
   assert.match(
     referencesJob,
@@ -362,7 +378,8 @@ test("quality runs once on Ubuntu and repeats only path-sensitive reference cont
   );
   assert.match(referencesJob, /runs-on: \$\{\{ matrix\.os \}\}/);
   assert.match(referencesJob, /run: pnpm references:test/);
-  assert.doesNotMatch(referencesJob, /pnpm check/);
+  assert.doesNotMatch(referencesJob, /pnpm (?:check|rehearse)\b/);
+  assert.equal(workflow.match(/run: pnpm references:test/g)?.length, 1);
 
   assert.equal(
     workflow.match(/uses: [^@\s]+@[0-9a-f]{40} # v\d+\.\d+\.\d+/g)?.length,
@@ -379,8 +396,12 @@ test("the verification guide documents local reproduction, external reports, pla
   assert.match(guide, /^# Verification$/m);
   for (const command of [
     "pnpm check",
+    "pnpm rehearse",
+    "pnpm verify",
     "pnpm references:local",
     "pnpm references:test",
+    "pnpm release:rehearse",
+    "pnpm workflows:rehearse",
     "git worktree add --detach",
     "gh workflow run external-links.yml --ref main",
   ]) {
@@ -393,6 +414,7 @@ test("the verification guide documents local reproduction, external reports, pla
     "workflow_dispatch",
     "external-link-report",
     "lychee/report.md",
+    ".github/required-checks.json",
   ]) {
     assert.ok(
       codeTokens.some((span) => span.includes(token)),

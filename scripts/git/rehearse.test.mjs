@@ -556,9 +556,14 @@ test("repository wiring preserves existing checks and omits a pre-push hook", as
     "pr-title:check": "node scripts/git/check-pr-title.mjs",
     "references:local": "node scripts/references/check-local.mjs",
     "references:test": "node --test scripts/references/check-local.test.mjs",
+    "release:rehearse": "node --test scripts/release/rehearse.test.mjs",
+    rehearse:
+      "pnpm git:rehearse && pnpm version:rehearse && pnpm version:verify && pnpm release:rehearse && pnpm workflows:rehearse",
+    verify: "pnpm check && pnpm rehearse && pnpm references:test",
     "version:prepare": "node scripts/versioning/prepare.mjs",
     "version:rehearse": "node --test scripts/versioning/rehearse.test.mjs",
     "version:verify": "node scripts/versioning/verify.mjs",
+    "workflows:rehearse": "node --test scripts/workflows/rehearse.test.mjs",
   };
 
   for (const [name, command] of Object.entries(expectedScripts)) {
@@ -576,6 +581,7 @@ test("repository wiring preserves existing checks and omits a pre-push hook", as
     "markdownlint-cli2": "0.25.0",
     prettier: "3.10.3",
     remark: "15.0.1",
+    yaml: "2.9.1",
   };
 
   for (const [name, version] of Object.entries(expectedDependencies)) {
@@ -604,8 +610,9 @@ test("repository wiring preserves existing checks and omits a pre-push hook", as
     path.join(worktreeRoot, ".github", "workflows", "quality.yml"),
     "utf8",
   );
-  assert.match(qualityWorkflow, /run: pnpm git:rehearse/);
+  assert.doesNotMatch(qualityWorkflow, /run: pnpm git:rehearse/);
   assert.match(qualityWorkflow, /run: pnpm check/);
+  assert.match(qualityWorkflow, /run: pnpm rehearse/);
 });
 
 test("the Git workflow ADR and contributor guides document policy and reproduction", async () => {

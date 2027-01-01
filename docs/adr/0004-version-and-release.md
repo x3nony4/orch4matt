@@ -52,9 +52,9 @@ layer.
    changes can be observed before merge. The job derives the merge commit's
    base and PR parents, computes their merge-base, and creates detached
    worktrees for the PR and merge-base trees. It installs frozen dependencies
-   from the PR tree with lifecycle scripts disabled, then runs that tree's
-   checker against both roots. This executes untrusted pull request code only
-   inside the read-only, secret-free job. Node.js setup uses the exact
+   from the merge-tree checkout with lifecycle scripts disabled, then runs that
+   tree's checker against both data roots. This executes untrusted pull request
+   code only inside the read-only, secret-free job. Node.js setup uses the exact
    repository pin directly. The check accepts only valid changeset records
    added or modified since that merge-base; records inherited from it do not
    pass later pull requests. Internal maintenance can add

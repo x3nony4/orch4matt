@@ -47,12 +47,10 @@ jobs:
           git worktree add --detach "${WORKTREE_ROOT}/merge-base" "${merge_base}"
           printf 'base_parent=%s\npr_head=%s\nmerge_base=%s\n' "${base_parent}" "${pr_head}" "${merge_base}"
 
-      - name: Install pull request dependencies
-        working-directory: ${{ runner.temp }}/changeset-check/pr
+      - name: Install merge-tree dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Check changeset or explicit exemption
-        working-directory: ${{ runner.temp }}/changeset-check/pr
         env:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           PR_BODY: ${{ github.event.pull_request.body }}
