@@ -129,6 +129,22 @@ Complete every applicable section of the pull request template. Describe what
 motivated the change, what changed, and how it was verified. Link related work
 to an Issue, or explain why the lightweight-edit exception applies.
 
+### Changeset Check
+
+The mandatory read-only `Changeset Check` evaluates the pull request tree against
+its merge-base. A user-visible pull request must add or modify a valid
+`.changeset/*.md` record. Internal maintenance with no user-visible effect must
+include a standalone line in the pull request body with a concrete reason:
+
+```text
+skip-changeset: <reason>
+```
+
+A marker with an empty reason fails. Changesets inherited from the merge-base
+do not satisfy the pull request, and automated `github-actions[bot]` version
+pull requests from `changeset-release/` branches are exempt. See the
+[release guide](docs/agents/release.md#pull-request-check) for the full contract.
+
 ### PR titles and validation
 
 The PR title must follow the same Conventional Commit rules as a commit
@@ -153,15 +169,16 @@ secrets or sensitive details in a PR title or body.
 
 ### Squash Merge
 
-Only Squash Merge is accepted. A short-lived branch may contain several
-reviewable commits, but `main` receives one commit per pull request. This
-keeps history linear, makes the change easy to revert, and ties the permanent
-record to the reviewed PR title and description. The tradeoff is that
-intermediate commits and their individual authorship are collapsed, so use
-the PR body to preserve context that should remain on `main`.
+Only Squash Merge is accepted when a pull request enters `main`. A short-lived
+branch may contain reviewable commits and temporary merge commits created to
+integrate concurrent work; `main` still receives one commit per pull request.
+Do not rewrite the topic branch merely to remove those temporary merge commits.
+The validated PR title becomes the main-branch commit title, so the reviewed PR
+title and description carry the permanent context while intermediate commits and
+their individual authorship are collapsed.
 
-The approved merge settings, `main` protection target, proposed API payload,
-and post-default-branch readback are recorded in the
+The active merge settings, classic `main` protection, current payload, and
+read-only verification procedure are recorded in the
 [repository merge policy](docs/repository-policy.md).
 
 ### Reproduce the local guards

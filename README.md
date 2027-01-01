@@ -11,13 +11,14 @@ orch4matt 是面向 Matt Pocock Skills 的工程工作流编排工具。仓库�
 - 跨平台的文本、Markdown、二进制文件和本地生成物约定。
 - 可离线重复执行的 Markdown 格式检查、Lint、本地引用完整性检查与 Ubuntu CI 入口。
 - 保留部分暂存内容的 Husky 与 lint-staged 提交钩子、Commitlint 提交信息校验和只读 PR 标题检查。
+- 只读的 `Changeset Check`：要求 PR 新增或修改有效的 `.changeset/*.md`，内部维护则必须在 PR 正文提供带具体原因的 `skip-changeset: <reason>`。
 - `docs/agents/` 下的 Agent 协作约定。
 
 当前没有可安装的 Skill、CLI、调度器或 npm 发布包。
 
 ## 计划中的能力
 
-后续将以 Agent Skill 作为交付单元，为 Codex 和 Claude Code 等宿主提供工程工作流编排，并推进版本发布流程。上述能力尚未交付，当前版本不应作为产品使用。
+后续将以 Agent Skill 作为交付单元，为 Codex 和 Claude Code 等宿主提供工程工作流编排。上述能力尚未交付，当前版本不应作为产品使用。
 
 ## 开发环境
 

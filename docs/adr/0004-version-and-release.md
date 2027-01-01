@@ -63,11 +63,18 @@ layer.
    this repository are exempt because their records were already consumed. The
    check never writes files, so it cannot recursively create changesets or
    commits.
-7. **Keep official release authority separate.** Version preparation ends
-   with reviewed files. Tag creation, GitHub Releases, npm publication, and
-   official release workflows remain separately authorized maintainer actions.
-   The later version-PR and manual-release workflows must call or preserve
-   these boundaries rather than adding another version source.
+7. **Deliver version-PR and manual-release tooling without automatic
+   publication.** The delivered
+   [version-PR workflow](../../.github/workflows/version-pr.yml) runs only after
+   reviewed changes reach `main`, grants write scopes only to its single job,
+   invokes `pnpm version:prepare`, maintains one `changeset-release/main` pull
+   request, and disables tags and GitHub Releases. The delivered
+   [manual-release workflow](../../.github/workflows/release.yml) is
+   `workflow_dispatch` only, defaults to read-only validation, and grants
+   `contents: write` only to the explicit publish job after revalidating the
+   target commit and metadata. It creates the immutable GitHub tag and Release
+   at that commit without publishing to npm, and preserves the separate
+   maintainer authorization boundary.
 
 ## Alternatives
 
@@ -96,6 +103,10 @@ layer.
 - Drift detection covers the changelog and currently supported plugin
   manifests. Adding another version-bearing artifact requires extending the
   metadata list and its rehearsals.
-- Version pull request automation and the official release workflow remain
-  follow-up tickets, but they inherit one root version source and cannot
-  publish from version preparation itself.
+- Version pull request automation and the official manual-release workflow are
+  delivered repository tooling covered by isolated contract rehearsals. They
+  inherit the one root version source and cannot publish from version
+  preparation itself. Remaining post-merge verification is limited to
+  default-branch activation, real-token GitHub API behavior, and actual
+  distribution-channel checks; the local rehearsals do not claim those live
+  results.

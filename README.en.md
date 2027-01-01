@@ -13,13 +13,16 @@ orch4matt is an engineering workflow orchestration tool for Matt Pocock Skills. 
   and an Ubuntu CI entry point.
 - Husky and lint-staged commit hooks that preserve partially staged work,
   Commitlint message validation, and read-only PR title checks.
+- A read-only `Changeset Check` that requires a PR-scoped valid
+  `.changeset/*.md` record, or the reasoned `skip-changeset: <reason>` exemption
+  in the pull request body for internal maintenance.
 - Agent collaboration guidance under `docs/agents/`.
 
 There is no installable Skill, CLI, scheduler, or npm release yet.
 
 ## Planned capabilities
 
-Future work will deliver Agent Skills as the unit of distribution, bringing engineering workflow orchestration to hosts such as Codex and Claude Code, and prepare versioned releases. These capabilities are not available yet and the current repository is not a usable product.
+Future work will deliver Agent Skills as the unit of distribution, bringing engineering workflow orchestration to hosts such as Codex and Claude Code. These capabilities are not available yet and the current repository is not a usable product.
 
 ## Development environment
 

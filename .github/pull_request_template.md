@@ -14,6 +14,10 @@ _List the exact commands, manual walkthroughs, or checks you ran and their resul
 
 Only check this box after performing the checks. Do not mark an unperformed check as passed.
 
+## Changeset
+
+_Add or update a valid `.changeset/*.md` record when this pull request has a user-visible effect. For internal maintenance, replace this sentence with a standalone line of the form `skip-changeset: <reason>`, replacing `<reason>` with the concrete justification. `Changeset Check` is mandatory; automated version pull requests are exempt._
+
 ## Related Issue
 
 _Link traceable work with `Closes #123` or `Refs #123`. Lightweight edits may use `N/A` with a brief reason._

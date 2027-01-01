@@ -60,22 +60,26 @@ preferences belong to each contributor and must remain intact.
    cancels superseded runs, disables persisted checkout credentials, installs
    locked dependencies with lifecycle scripts disabled, and pins every Action
    to a full commit SHA with a readable version comment.
-6. **Use Squash Merge only.** The pull request title becomes the single commit
-   title on `main`, so it must satisfy the same Conventional Commit rules.
-   Squash Merge keeps history linear, makes each merged change easy to trace
-   and revert, and avoids merge commits from short-lived branches. The
-   tradeoff is that intermediate commits, their individual authorship, and
-   local branch granularity disappear from `main`; reviewers must inspect the
-   branch commits and the pull request body for that context. The pull request
-   body should summarize the change, verification evidence, and any
-   migration impact that should survive the squash.
+6. **Use Squash Merge only when integrating pull requests into `main`.** The
+   validated pull request title becomes the single main-branch commit title, so
+   it must satisfy the same Conventional Commit rules. A topic branch may
+   contain temporary merge commits created to integrate concurrent or shared
+   work before handoff; do not rewrite that branch history merely to remove
+   them. Squash Merge collapses those commits and keeps one traceable change
+   per pull request on `main`. The tradeoff is that intermediate commits, their
+   individual authorship, and local branch granularity disappear from `main`;
+   reviewers must inspect the branch commits and the pull request body for that
+   context. The pull request body should summarize the change, verification
+   evidence, and any migration impact that should survive the squash.
 
 ## Alternatives
 
-- **Use merge commits or rebase merges.** They preserve more individual
-  commits, but create non-linear history or rewritten shared commits and make
-  each pull request less predictable to revert. Squash Merge gives the
-  personal-maintainer workflow one clear record per change.
+- **Use merge commits or rebase merges to integrate pull requests.** They
+  preserve more individual commits on `main`, but create non-linear history or
+  rewritten shared commits and make each pull request less predictable to
+  revert. Squash Merge gives the maintainer workflow one clear record per
+  change while still allowing temporary merge commits on topic branches before
+  the pull request is merged.
 - **Rely only on CI for commit quality.** CI cannot protect a local commit
   before it is created, and a broad formatter run locally could modify
   unstaged work. Husky, lint-staged, and Commitlint provide fast feedback
@@ -109,6 +113,10 @@ preferences belong to each contributor and must remain intact.
 - Pull request titles must be reviewed as commit history because Squash Merge
   uses them verbatim. Rewording a title does not rewrite already-pushed
   branch commits, so the title check remains the final gate for `main`.
+- Temporary integration merge commits may exist on a topic branch before
+  Squash Merge, and they are not rewritten to satisfy `main` linear history.
+  The validated pull request title becomes the single main-branch commit title;
+  reviewers use the branch commits and PR body only for pre-merge context.
 - The title workflow runs against the pull request merge commit on
   `pull_request`, so workflow and checker changes can be validated on an
   integration pull request before merge. This executes untrusted pull request
