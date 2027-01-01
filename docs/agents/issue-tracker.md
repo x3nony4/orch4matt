@@ -40,11 +40,13 @@ Before closing an Issue:
    resolution comment that lists **Pass**, **Fail**, **Not run**, and
    **Not applicable** results. Include concrete evidence for every nonempty
    state, write `None` when a state has no items, and identify any follow-up
-   Issue. Comment separately from closing, as required above.
+   Issue. For every **Not run** result, state why it could not run and what
+   risk remains. Comment separately from closing, as required above.
 5. Read the Issue back after the checkbox and comment writes. Confirm that
    every item that should be checked is checked, every Not applicable item has
-   its reason, and no Fail or Not run item lacks a linked follow-up Issue. If
-   any check fails, keep the Issue open and correct the record.
+   its reason, every Not run item states its reason and residual risk, and no
+   Fail or Not run item lacks a linked follow-up Issue. If any check fails,
+   keep the Issue open and correct the record.
 6. Close the Issue only after the readback succeeds and closing is authorized.
 
 Use this resolution-comment shape:
@@ -75,17 +77,20 @@ edit checkbox state, publish a comment, or close anything.
    result.
 3. After Issue-body write authorization is granted, check only the verified
    **Pass** item. Leave the other boxes unchecked and append
-   `Not run: unavailable environment; follow-up #<n>.` and
+   `Not run: unavailable environment; residual risk: platform behavior remains unverified; follow-up #<n>.`
+   and
    `Not applicable: internal tooling has no user-visible effect.` to their
    respective items.
 4. After Issue-comment write authorization is granted, publish the separate
    resolution comment. Its **Pass** section cites the exact check command and
-   result; **Fail** says `None`; **Not run** names the unavailable smoke test
-   and follow-up Issue; **Not applicable** gives the release-note reason.
+   result; **Fail** says `None`; **Not run** names the unavailable smoke test,
+   its residual risk, and the follow-up Issue; **Not applicable** gives the
+   release-note reason.
 5. Run `gh issue view <n> --json body,state,comments` again. Confirm that the
    Pass box is checked, the Not applicable reason is present, the unchecked
-   Not run item links to its follow-up, and the comment contains all four
-   states. If not, stop without closing.
+   Not run item states its reason and residual risk and links to its
+   follow-up, and the comment contains all four states. If not, stop without
+   closing.
 6. Only after the readback and separate close authorization, close the Issue.
 
 ## Claim before implementation
